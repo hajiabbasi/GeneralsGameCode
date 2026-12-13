@@ -301,10 +301,10 @@ void LANAPI::handleRequestJoin( LANMessage *msg, UnsignedInt senderIP )
 				canJoin = false;
 			}
 #else
-			// GeneralsReborn @feature hajiabbasi 13/12/2026 The number of the program covers the scripts of the
-			// computer players. A player without this build and its scripts would go out of sync later on. The
-			// INI files are not compared, because players may have changed the look of their own game.
-			if (msg->GameToJoin.exeCRC != TheGlobalData->m_exeCRC)
+			// GeneralsReborn @feature hajiabbasi 13/12/2026 A player without this build and its scripts would go
+			// out of sync later on. The other INI files are not compared, because players may have changed the
+			// look of their own game.
+			if (msg->GameToJoin.exeCRC != GetLanProgramCRC())
 			{
 				reply.messageType = LANMessage::MSG_JOIN_DENY;
 				reply.GameNotJoined.reason = LANAPIInterface::RET_CRC_MISMATCH;

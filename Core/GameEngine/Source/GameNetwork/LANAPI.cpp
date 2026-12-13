@@ -25,6 +25,8 @@
 #include "PreRTS.h"	// This must go first in EVERY cpp file in the GameEngine
 
 #include "Common/crc.h"
+#include "Common/file.h"
+#include "Common/FileSystem.h"
 #include "Common/GameState.h"
 #include "Common/Registry.h"
 #include "GameNetwork/LANAPI.h"
@@ -618,6 +620,45 @@ void LANAPI::RequestLocations()
 	sendMessage(&msg);
 }
 
+// GeneralsReborn @feature hajiabbasi 13/12/2026 A number for what must be equal on all computers of a LAN
+// game: the rules of this build, and the scripts and base layouts of the computer players as they are
+// loaded now. GlobalData::m_exeCRC is made before the files of -mod are there, so it does not cover them.
+UnsignedInt GetLanProgramCRC()
+{
+	static UnsignedInt result = 0;
+	if (result != 0)
+		return result;
+
+	static const char rules[] = "GeneralsReborn 1";	// count up when the rules change but the files do not
+	static const char *const files[] =
+	{
+		"Data\\Scripts\\SkirmishScripts.scb",
+		"Data\\Scripts\\MultiplayerScripts.scb",
+		"Data\\INI\\Default\\AIData.ini",
+		"Data\\INI\\AIData.ini",
+	};
+
+	CRC crc;
+	crc.computeCRC(rules, sizeof(rules));
+
+	const Int blockSize = 65536;
+	UnsignedByte *block = NEW UnsignedByte[blockSize];
+	for (Int i = 0; i < ARRAY_SIZE(files); ++i)
+	{
+		if (File *file = TheFileSystem->openFile(files[i], File::READ | File::BINARY))
+		{
+			Int amount;
+			while ((amount = file->read(block, blockSize)) > 0)
+				crc.computeCRC(block, amount);
+			file->close();
+		}
+	}
+	delete [] block;
+
+	result = crc.get();
+	return result;
+}
+
 void LANAPI::RequestGameJoin( LANGameInfo *game, UnsignedInt ip /* = 0 */ )
 {
 	if ((m_pendingAction != ACT_NONE) && (m_pendingAction != ACT_JOINDIRECTCONNECT))
@@ -636,7 +677,11 @@ void LANAPI::RequestGameJoin( LANGameInfo *game, UnsignedInt ip /* = 0 */ )
 	msg.messageType = LANMessage::MSG_REQUEST_JOIN;
 	fillInLANMessage( &msg );
 	msg.GameToJoin.gameIP = game->getSlot(0)->getIP();
+#if RTS_ZEROHOUR
+	msg.GameToJoin.exeCRC = GetLanProgramCRC();
+#else
 	msg.GameToJoin.exeCRC = TheGlobalData->m_exeCRC;
+#endif
 	msg.GameToJoin.iniCRC = TheGlobalData->m_iniCRC;
 
 	AsciiString s;
