@@ -443,6 +443,13 @@ Int parseReplay(char *args[], int num)
 	return 1;
 }
 
+// GeneralsReborn @feature hajiabbasi 13/12/2026
+Int parseMultiInstance(char *args[], int num)
+{
+	rts::ClientInstance::setMultiInstance(TRUE);
+	return 1;
+}
+
 Int parseJobs(char *args[], int num)
 {
 	if (num > 1)
@@ -1202,6 +1209,11 @@ static CommandLineParam paramsForStartup[] =
 	// You can pass this multiple times to play back multiple replays.
 	// You can also include wildcards. The file must be in the replay folder or in a subfolder.
 	{ "-replay", parseReplay },
+
+	// GeneralsReborn @feature hajiabbasi 13/12/2026
+	// Allows several copies of the game at once, each with its own settings files and its own address on
+	// this computer (127.0.0.x), to try LAN games without a second computer.
+	{ "-multiInstance", parseMultiInstance },
 
 	// TheSuperHackers @feature helmutbuhler 23/05/2025
 	// Simulate each replay in a separate process and use 1..N processes at the same time.

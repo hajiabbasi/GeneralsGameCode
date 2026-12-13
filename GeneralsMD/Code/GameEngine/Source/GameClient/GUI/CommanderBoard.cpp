@@ -169,6 +169,26 @@ static UnicodeString formatNumber(Int value)
 }
 
 //-------------------------------------------------------------------------------------------------
+/** The color of the player, made lighter when it is too dark to read on the board */
+//-------------------------------------------------------------------------------------------------
+static Color getNameColor(Player *player)
+{
+	const Int wanted = 130;
+	UnsignedByte red, green, blue, alpha;
+	GameGetColorComponents(player->getPlayerColor(), &red, &green, &blue, &alpha);
+
+	const Int brightness = (red * 30 + green * 59 + blue * 11) / 100;
+	if (brightness >= wanted)
+		return player->getPlayerColor();
+
+	const Int mix = (wanted - brightness) * 100 / (255 - brightness);
+	return GameMakeColor(
+		(UnsignedByte)(red + (255 - red) * mix / 100),
+		(UnsignedByte)(green + (255 - green) * mix / 100),
+		(UnsignedByte)(blue + (255 - blue) * mix / 100), 255);
+}
+
+//-------------------------------------------------------------------------------------------------
 static Bool isBoardAvailable()
 {
 	if (!TheGameLogic || !TheGameLogic->isInGame() || TheGameLogic->isInShellGame() || TheGameLogic->isLoadingMap())
@@ -235,7 +255,9 @@ static void layoutLine()
 
 	if (s_rows[0].score > 0)
 	{
-		setText(s_cells[0][COLUMN_NAME], s_rows[0].player->getPlayerDisplayName());
+		// Computer players have the name of their level, so the army says more.
+		const GameSlot *slot = TheGameInfo->getConstSlot(s_rows[0].slotIndex);
+		setText(s_cells[0][COLUMN_NAME], slot->isAI() ? slot->getApparentPlayerTemplateDisplayName() : s_rows[0].player->getPlayerDisplayName());
 		setText(s_cells[0][COLUMN_SCORE], formatNumber(s_rows[0].score));
 	}
 	else
@@ -419,7 +441,7 @@ static void drawBoard(GameWindow *window, WinInstanceData *instData)
 
 	if (s_view != BOARD_FULL)
 	{
-		s_cells[0][COLUMN_NAME]->draw(left + s_columnX[COLUMN_NAME], top + textOffset, s_rows[0].player->getPlayerColor(), drop);
+		s_cells[0][COLUMN_NAME]->draw(left + s_columnX[COLUMN_NAME], top + textOffset, getNameColor(s_rows[0].player), drop);
 		s_cells[0][COLUMN_SCORE]->draw(left + s_columnX[COLUMN_SCORE], top + textOffset, white, drop);
 		return;
 	}
@@ -450,7 +472,7 @@ static void drawBoard(GameWindow *window, WinInstanceData *instData)
 			if (data.isDefeated)
 				color = grey;
 			else if (column == COLUMN_NAME)
-				color = data.player->getPlayerColor();
+				color = getNameColor(data.player);
 			else if (column == COLUMN_RANK && row == 0)
 				color = gold;
 			s_cells[row][column]->draw(left + s_columnX[column] + shift, y + textOffset, color, drop);
