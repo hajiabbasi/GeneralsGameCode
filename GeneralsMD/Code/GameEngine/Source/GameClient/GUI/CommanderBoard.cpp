@@ -52,6 +52,8 @@
 
 #include "GameNetwork/GameInfo.h"
 
+#include <Utility/algorithm_adapter.h>
+
 //-------------------------------------------------------------------------------------------------
 
 enum BoardView
