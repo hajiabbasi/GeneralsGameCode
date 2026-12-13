@@ -349,6 +349,37 @@ void GameLogic::prepareNewGame( GameMode gameMode, GameDifficulty diff, Int rank
 
 }
 
+// ------------------------------------------------------------------------------------------------
+/** GeneralsReborn @feature hajiabbasi 13/12/2026 Takes money from the player that sent the message and
+	* gives it to an ally. Like every other order this runs in the same logic frame on all computers. */
+// ------------------------------------------------------------------------------------------------
+static void giveCashToAlly( Player *giver, GameMessage *msg )
+{
+	Player *ally = ThePlayerList->getNthPlayer( msg->getArgument( 0 )->integer );
+	const Int amount = msg->getArgument( 1 )->integer;
+
+	if (ally == nullptr || ally == giver || amount <= 0)
+		return;
+
+	if (giver->getRelationship( ally->getDefaultTeam() ) != ALLIES || ally->getRelationship( giver->getDefaultTeam() ) != ALLIES)
+		return;
+
+	if (TheVictoryConditions->hasSinglePlayerBeenDefeated( giver ) || TheVictoryConditions->hasSinglePlayerBeenDefeated( ally ))
+		return;
+
+	// The amount is cut to what the giver still has. It is no income, so it changes nobody's score.
+	const UnsignedInt given = giver->getMoney()->withdraw( amount );
+	if (given == 0)
+		return;
+
+	ally->getMoney()->deposit( given, TRUE, FALSE );
+
+	if (giver->isLocalPlayer())
+		TheInGameUI->message( TheGameText->FETCH_OR_SUBSTITUTE( "GUI:CashSent", L"You sent $%u to %ls" ), given, ally->getPlayerDisplayName().str() );
+	else if (ally->isLocalPlayer())
+		TheInGameUI->message( TheGameText->FETCH_OR_SUBSTITUTE( "GUI:CashReceived", L"You received $%u from %ls" ), given, giver->getPlayerDisplayName().str() );
+}
+
 //-------------------------------------------------------------------------------------------------
 /** This message handles dispatches object command messages to the
   * appropriate objects.
@@ -493,6 +524,11 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		case GameMessage::MSG_ENABLE_RETALIATION_MODE:
 		{
 			onEnableRetaliationMode(msg);
+			break;
+		}
+		case GameMessage::MSG_GIVE_CASH_TO_ALLY:
+		{
+			giveCashToAlly(msgPlayer, msg);
 			break;
 		}
 		case GameMessage::MSG_DO_WEAPON_AT_LOCATION:

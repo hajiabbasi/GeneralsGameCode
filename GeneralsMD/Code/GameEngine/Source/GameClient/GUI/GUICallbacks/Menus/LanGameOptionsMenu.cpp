@@ -113,6 +113,7 @@ static NameKeyType buttonStartID = NAMEKEY_INVALID;
 static NameKeyType buttonChatID = NAMEKEY_INVALID;
 static NameKeyType buttonSelectMapID = NAMEKEY_INVALID;
 static NameKeyType checkboxLimitSuperweaponsID = NAMEKEY_INVALID;
+static NameKeyType checkboxNukeModeID = NAMEKEY_INVALID;
 static NameKeyType comboBoxStartingCashID = NAMEKEY_INVALID;
 static NameKeyType windowMapID = NAMEKEY_INVALID;
 // Window Pointers ------------------------------------------------------------------------
@@ -124,6 +125,7 @@ static GameWindow *buttonChat = nullptr;
 static GameWindow *textEntryChat = nullptr;
 static GameWindow *textEntryMapDisplay = nullptr;
 static GameWindow *checkboxLimitSuperweapons = nullptr;
+static GameWindow *checkboxNukeMode = nullptr;
 static GameWindow *comboBoxStartingCash = nullptr;
 static GameWindow *windowMap = nullptr;
 
@@ -630,22 +632,13 @@ static void handleStartingCashSelection()
   }
 }
 
-static void handleLimitSuperweaponsClick()
+static void handleSuperweaponsClick( Bool nukeClicked )
 {
   LANGameInfo *myGame = TheLAN->GetMyGame();
 
   if (myGame)
   {
-    // At the moment, 1 and 0 are the only choices supported in the GUI, though the system could
-    // support more.
-    if ( GadgetCheckBoxIsChecked( checkboxLimitSuperweapons ) )
-    {
-      myGame->setSuperweaponRestriction( 1 );
-    }
-    else
-    {
-      myGame->setSuperweaponRestriction( 0 );
-    }
+    myGame->setSuperweaponRestriction( ReadSuperweaponRestriction( checkboxLimitSuperweapons, checkboxNukeMode, nukeClicked ) );
     myGame->resetAccepted();
 
     if (myGame->amIHost())
@@ -707,6 +700,9 @@ void InitLanGameGadgets()
 	DEBUG_ASSERTCRASH(textEntryMapDisplay, ("Could not find the textEntryMapDisplay"));
   checkboxLimitSuperweapons = TheWindowManager->winGetWindowFromId( parentLanGameOptions, checkboxLimitSuperweaponsID );
   DEBUG_ASSERTCRASH(checkboxLimitSuperweapons, ("Could not find the checkboxLimitSuperweapons"));
+  // GeneralsReborn @feature hajiabbasi 13/12/2026 To the right of the limit superweapons option.
+  checkboxNukeModeID = TheNameKeyGenerator->nameToKey( "LanGameOptionsMenu.wnd:CheckboxNukeMode" );
+  checkboxNukeMode = CreateNukeModeCheckBox( parentLanGameOptions, checkboxLimitSuperweapons, "LanGameOptionsMenu.wnd:CheckboxNukeMode", 1.0f, 0.0f );
   comboBoxStartingCash = TheWindowManager->winGetWindowFromId( parentLanGameOptions, comboBoxStartingCashID );
   DEBUG_ASSERTCRASH(comboBoxStartingCash, ("Could not find the comboBoxStartingCash"));
 	PopulateStartingCashComboBox(comboBoxStartingCash, TheLAN->GetMyGame());
@@ -804,6 +800,7 @@ void DeinitLanGameGadgets()
 	textEntryChat = nullptr;
 	textEntryMapDisplay = nullptr;
   checkboxLimitSuperweapons = nullptr;
+  checkboxNukeMode = nullptr;
   comboBoxStartingCash = nullptr;
 	if (windowMap)
 	{
@@ -869,7 +866,8 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 		}
 		game->setMap(mapName);
     game->setStartingCash( pref.getStartingCash() );
-    game->setSuperweaponRestriction( pref.getSuperweaponRestricted() ? 1 : 0 );
+    game->setSuperweaponRestriction( pref.getBool( "NukeMode", FALSE ) ? SUPERWEAPONS_NUKE_MODE :
+      pref.getSuperweaponRestricted() ? SUPERWEAPONS_LIMITED : SUPERWEAPONS_UNLIMITED );
 		if (mapData != nullptr)
 		{
 			TheLAN->GetMyGame()->getSlot(0)->setMapAvailability(true);
@@ -894,6 +892,8 @@ void LanGameOptionsMenuInit( WindowLayout *layout, void *userData )
 		buttonStart->winSetText(TheGameText->fetch("GUI:Accept"));
 		buttonSelectMap->winEnable( FALSE );
     checkboxLimitSuperweapons->winEnable( FALSE ); // Can look but only host can touch
+    if (checkboxNukeMode)
+      checkboxNukeMode->winEnable( FALSE );
     comboBoxStartingCash->winEnable( FALSE );      // Ditto
 		TheLAN->GetMyGame()->setMapCRC( TheLAN->GetMyGame()->getMapCRC() );		// force a recheck
 		TheLAN->GetMyGame()->setMapSize( TheLAN->GetMyGame()->getMapSize() ); // of if we have the map
@@ -965,7 +965,7 @@ void updateGameOptions()
 			LanPositionStartSpots();
 		GadgetStaticTextSetText(textEntryMapDisplay, mapDisplayName);
 
-    GadgetCheckBoxSetChecked( checkboxLimitSuperweapons, theGame->getSuperweaponRestriction() != 0 );
+    ShowSuperweaponRestriction( checkboxLimitSuperweapons, checkboxNukeMode, theGame->getSuperweaponRestriction() );
 		Int itemCount = GadgetComboBoxGetLength(comboBoxStartingCash);
     Int index = 0;
     for ( ; index < itemCount; index++ )
@@ -1282,7 +1282,11 @@ WindowMsgHandledType LanGameOptionsMenuSystem( GameWindow *window, UnsignedInt m
 				}
         else if ( controlID == checkboxLimitSuperweaponsID )
         {
-          handleLimitSuperweaponsClick();
+          handleSuperweaponsClick( FALSE );
+        }
+        else if ( controlID == checkboxNukeModeID )
+        {
+          handleSuperweaponsClick( TRUE );
         }
 				else
 				{

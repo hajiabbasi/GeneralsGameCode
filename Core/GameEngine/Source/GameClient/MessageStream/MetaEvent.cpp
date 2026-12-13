@@ -159,6 +159,7 @@ static const LookupListRec GameMessageMetaTypeNames[] =
 	{ "TOGGLE_LOWER_DETAILS",											GameMessage::MSG_META_TOGGLE_LOWER_DETAILS },
 	{ "TOGGLE_CONTROL_BAR",												GameMessage::MSG_META_TOGGLE_CONTROL_BAR },
 	{ "TOGGLE_PLAYER_OBSERVER",										GameMessage::MSG_META_TOGGLE_PLAYER_OBSERVER },
+	{ "TOGGLE_COMMANDER_BOARD",										GameMessage::MSG_META_TOGGLE_COMMANDER_BOARD },
 	{ "BEGIN_PATH_BUILD",													GameMessage::MSG_META_BEGIN_PATH_BUILD },
 	{ "END_PATH_BUILD",														GameMessage::MSG_META_END_PATH_BUILD },
 	{ "BEGIN_FORCEATTACK",												GameMessage::MSG_META_BEGIN_FORCEATTACK },
@@ -860,6 +861,19 @@ void MetaMap::generateMetaMap()
 			map->m_usableIn = COMMANDUSABLE_OBSERVER;
 		}
 	}
+#if RTS_ZEROHOUR
+	{
+		// GeneralsReborn @feature hajiabbasi 13/12/2026
+		MetaMapRec *map = getMetaMapRec(GameMessage::MSG_META_TOGGLE_COMMANDER_BOARD);
+		if (map->m_key == MK_NONE)
+		{
+			map->m_key = MK_F11;
+			map->m_transition = DOWN;
+			map->m_modState = NONE;
+			map->m_usableIn = COMMANDUSABLE_EVERYWHERE;
+		}
+	}
+#endif
 	{
 		// Is mostly useful for Generals.
 		MetaMapRec *map = getMetaMapRec(GameMessage::MSG_META_TOGGLE_FAST_FORWARD_REPLAY);

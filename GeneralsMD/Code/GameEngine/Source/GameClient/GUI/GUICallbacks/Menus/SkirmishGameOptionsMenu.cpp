@@ -116,6 +116,7 @@ static NameKeyType windowMapID = NAMEKEY_INVALID;
 static NameKeyType sliderGameSpeedID = NAMEKEY_INVALID;
 static NameKeyType staticTextGameSpeedID = NAMEKEY_INVALID;
 static NameKeyType checkBoxLimitSuperweaponsID = NAMEKEY_INVALID;
+static NameKeyType checkBoxNukeModeID = NAMEKEY_INVALID;
 static NameKeyType comboBoxStartingCashID = NAMEKEY_INVALID;
 
 // Window Pointers ------------------------------------------------------------------------
@@ -129,6 +130,7 @@ static GameWindow *buttonReset = nullptr;
 static GameWindow *windowMap = nullptr;
 static GameWindow *textEntryPlayerName = nullptr;
 static GameWindow *checkBoxLimitSuperweapons = nullptr;
+static GameWindow *checkBoxNukeMode = nullptr;
 static GameWindow *comboBoxStartingCash = nullptr;
 static GameWindow *comboBoxPlayer[MAX_SLOTS] = {0};
 
@@ -359,7 +361,8 @@ Bool SkirmishPreferences::write()
 	(*this)["UserName"] = UnicodeStringToQuotedPrintable(TheSkirmishGameInfo->getConstSlot(0)->getName());
 
   setStartingCash( TheSkirmishGameInfo->getStartingCash() );
-  setSuperweaponRestricted( TheSkirmishGameInfo->getSuperweaponRestriction() != 0 );
+  setSuperweaponRestricted( TheSkirmishGameInfo->getSuperweaponRestriction() == SUPERWEAPONS_LIMITED );
+  setBool( "NukeMode", TheSkirmishGameInfo->getSuperweaponRestriction() == SUPERWEAPONS_NUKE_MODE );
 
 	setSlotList();
 
@@ -999,22 +1002,13 @@ static void handleStartingCashSelection()
   }
 }
 
-static void handleLimitSuperweaponsClick()
+static void handleSuperweaponsClick( Bool nukeClicked )
 {
   GameInfo *myGame = TheSkirmishGameInfo;
 
   if (myGame)
   {
-    // At the moment, 1 and 0 are the only choices supported in the GUI, though the system could
-    // support more.
-    if ( GadgetCheckBoxIsChecked( checkBoxLimitSuperweapons ) )
-    {
-      myGame->setSuperweaponRestriction( 1 );
-    }
-    else
-    {
-      myGame->setSuperweaponRestriction( 0 );
-    }
+    myGame->setSuperweaponRestriction( ReadSuperweaponRestriction( checkBoxLimitSuperweapons, checkBoxNukeMode, nukeClicked ) );
   }
 }
 
@@ -1053,6 +1047,9 @@ void InitSkirmishGameGadgets()
 	DEBUG_ASSERTCRASH(staticTextGameSpeed, ("Could not find the staticTextGameSpeed"));
   checkBoxLimitSuperweapons = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, checkBoxLimitSuperweaponsID );
   DEBUG_ASSERTCRASH(checkBoxLimitSuperweapons, ("Could not find the checkBoxLimitSuperweapons"));
+  // GeneralsReborn @feature hajiabbasi 13/12/2026 Between the map and the limit superweapons option.
+  checkBoxNukeModeID = TheNameKeyGenerator->nameToKey( "SkirmishGameOptionsMenu.wnd:CheckboxNukeMode" );
+  checkBoxNukeMode = CreateNukeModeCheckBox( parentSkirmishGameOptions, checkBoxLimitSuperweapons, "SkirmishGameOptionsMenu.wnd:CheckboxNukeMode", 0.0f, -0.9f );
   comboBoxStartingCash = TheWindowManager->winGetWindowFromId( parentSkirmishGameOptions, comboBoxStartingCashID );
   DEBUG_ASSERTCRASH(comboBoxStartingCash, ("Could not find the comboBoxStartingCash"));
   PopulateStartingCashComboBox(comboBoxStartingCash, TheSkirmishGameInfo );
@@ -1235,7 +1232,7 @@ void updateSkirmishGameOptions()
 		}
 	}
 
-  GadgetCheckBoxSetChecked( checkBoxLimitSuperweapons, TheSkirmishGameInfo->getSuperweaponRestriction() != 0 );
+  ShowSuperweaponRestriction( checkBoxLimitSuperweapons, checkBoxNukeMode, TheSkirmishGameInfo->getSuperweaponRestriction() );
   Int itemCount = GadgetComboBoxGetLength(comboBoxStartingCash);
   Int index = 0;
   for ( ; index < itemCount; index++ )
@@ -1319,7 +1316,8 @@ void SkirmishGameOptionsMenuInit( WindowLayout *layout, void *userData )
 	}
 
   TheSkirmishGameInfo->setStartingCash( prefs.getStartingCash() );
-  TheSkirmishGameInfo->setSuperweaponRestriction( prefs.getSuperweaponRestricted() ? 1 : 0 );
+  TheSkirmishGameInfo->setSuperweaponRestriction( prefs.getBool( "NukeMode", FALSE ) ? SUPERWEAPONS_NUKE_MODE :
+    prefs.getSuperweaponRestricted() ? SUPERWEAPONS_LIMITED : SUPERWEAPONS_UNLIMITED );
 
   TheSkirmishGameInfo->setMap(prefs.getPreferredMap());
 	const MapMetaData *md = TheMapCache->findMap(TheSkirmishGameInfo->getMap());
@@ -1648,7 +1646,11 @@ WindowMsgHandledType SkirmishGameOptionsMenuSystem( GameWindow *window, Unsigned
 				}
         else if ( controlID == checkBoxLimitSuperweaponsID )
         {
-          handleLimitSuperweaponsClick();
+          handleSuperweaponsClick( FALSE );
+        }
+        else if ( controlID == checkBoxNukeModeID )
+        {
+          handleSuperweaponsClick( TRUE );
         }
 				else
 				{

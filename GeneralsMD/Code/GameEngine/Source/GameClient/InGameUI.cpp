@@ -50,6 +50,7 @@
 #include "Common/SpecialPower.h"
 
 #include "GameClient/Anim2D.h"
+#include "GameClient/CommanderBoard.h"
 #include "GameClient/ControlBar.h"
 #include "GameClient/DisplayStringManager.h"
 #include "GameClient/Diplomacy.h"
@@ -2086,6 +2087,9 @@ void InGameUI::update()
 
 	updateIdleWorker();
 
+	// GeneralsReborn @feature hajiabbasi 13/12/2026
+	UpdateCommanderBoard();
+
 	// update any random window layout that so requests
 	for (std::list<WindowLayout *>::iterator it = m_windowLayouts.begin(); it != m_windowLayouts.end(); ++it)
 	{
@@ -2286,6 +2290,7 @@ void InGameUI::freeCustomUiResources()
 	m_gameTimeFrameString = nullptr;
 
 	m_playerInfoList.clear();
+	FreeCommanderBoard();
 }
 
 //-------------------------------------------------------------------------------------------------

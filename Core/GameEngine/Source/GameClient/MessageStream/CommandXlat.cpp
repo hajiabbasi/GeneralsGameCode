@@ -53,6 +53,9 @@
 #include "Common/GameLOD.h"
 
 #include "GameClient/InGameUI.h"
+#if RTS_ZEROHOUR
+#include "GameClient/CommanderBoard.h"
+#endif
 #include "GameClient/CommandXlat.h"
 #include "GameClient/DebugDisplay.h"
 #include "GameClient/Drawable.h"
@@ -3493,6 +3496,19 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 			}
 			break;
 		}
+
+#if RTS_ZEROHOUR
+		//-----------------------------------------------------------------------------------------
+		case GameMessage::MSG_META_TOGGLE_COMMANDER_BOARD:
+		{
+			if (TheGameLogic->isInGame() && !TheGameLogic->isInShellGame())
+			{
+				ToggleCommanderBoard();
+				disp = DESTROY_MESSAGE;
+			}
+			break;
+		}
+#endif
 
 		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_TOGGLE_ATTACKMOVE:

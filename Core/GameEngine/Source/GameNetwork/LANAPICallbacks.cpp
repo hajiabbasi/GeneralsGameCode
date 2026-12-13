@@ -210,7 +210,8 @@ void LANAPI::OnGameStart()
 		if (m_currentGame->amIHost())
     {
     	pref["Map"] = AsciiStringToQuotedPrintable(m_currentGame->getMap());
-      pref.setSuperweaponRestricted( m_currentGame->getSuperweaponRestriction() > 0 );
+      pref.setSuperweaponRestricted( m_currentGame->getSuperweaponRestriction() == SUPERWEAPONS_LIMITED );
+      pref.setBool( "NukeMode", m_currentGame->getSuperweaponRestriction() == SUPERWEAPONS_NUKE_MODE );
       pref.setStartingCash( m_currentGame->getStartingCash() );
     }
 		pref.write();

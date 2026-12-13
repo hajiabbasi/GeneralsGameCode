@@ -50,6 +50,7 @@
 #include "GameClient/CampaignManager.h"
 
 #include "GameLogic/GameLogic.h"
+#include "GameNetwork/GameInfo.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/ObjectTypes.h"
 #include "GameLogic/PartitionManager.h"
@@ -6277,6 +6278,10 @@ Int ScriptEngine::allocateFlag( const AsciiString& name)
 	DEBUG_ASSERTCRASH(m_numFlags < MAX_FLAGS, ("Too many flags, failed to make '%s'..", name.str()));
 	if (m_numFlags < MAX_FLAGS) {
 		m_flags[m_numFlags].name = name;
+		// GeneralsReborn @feature hajiabbasi 13/12/2026 The scripts of the computer players read the nuke
+		// mode option of the game from this flag (every player has a copy of it with a suffix of its own).
+		if (name.startsWith("NukeModeOption"))
+			m_flags[m_numFlags].value = TheGameLogic->getSuperweaponRestriction() == SUPERWEAPONS_NUKE_MODE;
 		i = m_numFlags;
 		m_numFlags++;
 		return(i);

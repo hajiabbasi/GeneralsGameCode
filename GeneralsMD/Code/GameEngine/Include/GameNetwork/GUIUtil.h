@@ -38,6 +38,12 @@ void PopulatePlayerTemplateComboBox(Int comboBox, GameWindow *comboArray[], Game
 void PopulateTeamComboBox(Int comboBox, GameWindow *comboArray[], GameInfo *myGame, Bool isObserver = FALSE);
 void PopulateStartingCashComboBox(GameWindow *comboBox, GameInfo *myGame);
 
+// GeneralsReborn @feature hajiabbasi 13/12/2026 The nuke mode option next to the limit superweapons option.
+// Only one of the two can be checked.
+GameWindow *CreateNukeModeCheckBox(GameWindow *parent, GameWindow *limitCheckBox, const char *name, Real offsetX, Real offsetY);
+void ShowSuperweaponRestriction(GameWindow *limitCheckBox, GameWindow *nukeCheckBox, UnsignedShort restriction);
+UnsignedShort ReadSuperweaponRestriction(GameWindow *limitCheckBox, GameWindow *nukeCheckBox, Bool nukeClicked);
+
 void EnableSlotListUpdates( Bool val );
 Bool AreSlotListUpdatesEnabled();
 

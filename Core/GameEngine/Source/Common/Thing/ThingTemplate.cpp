@@ -69,6 +69,7 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/Powers.h"
 #include "GameLogic/Weapon.h"
+#include "GameNetwork/GameInfo.h"
 
 #include "Common/UnitTimings.h" //Contains the DO_UNIT_TIMINGS define jba.
 
@@ -1498,7 +1499,9 @@ UnsignedInt ThingTemplate::getMaxSimultaneousOfType() const
 {
   if ( m_maxSimultaneousDeterminedBySuperweaponRestriction && TheGameLogic )
   {
-    return TheGameLogic->getSuperweaponRestriction();
+    // GeneralsReborn @feature hajiabbasi 13/12/2026 Nuke mode has no limit. Zero means unlimited.
+    const UnsignedShort restriction = TheGameLogic->getSuperweaponRestriction();
+    return restriction == SUPERWEAPONS_NUKE_MODE ? SUPERWEAPONS_UNLIMITED : restriction;
   }
 
   return m_maxSimultaneousOfType;

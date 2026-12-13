@@ -189,6 +189,7 @@ set(GAMEENGINE_SRC
 #    Include/GameClient/HotKey.h
 #    Include/GameClient/Image.h
 #    Include/GameClient/IMEManager.h
+    Include/GameClient/CommanderBoard.h
     Include/GameClient/InGameUI.h
 #    Include/GameClient/Keyboard.h
     Include/GameClient/KeyDefs.h
@@ -784,6 +785,7 @@ set(GAMEENGINE_SRC
 #    Source/GameClient/GUI/WindowLayout.cpp
 #    Source/GameClient/GUI/WindowVideoManager.cpp
 #    Source/GameClient/GUI/WinInstanceData.cpp
+    Source/GameClient/GUI/CommanderBoard.cpp
     Source/GameClient/InGameUI.cpp
 #    Source/GameClient/Input/Keyboard.cpp
 #    Source/GameClient/Input/Mouse.cpp

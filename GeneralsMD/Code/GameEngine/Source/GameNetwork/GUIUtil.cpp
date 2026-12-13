@@ -34,6 +34,7 @@
 #include "Common/NameKeyGenerator.h"
 
 #include "Common/MultiplayerSettings.h"
+#include "GameClient/GadgetCheckBox.h"
 #include "GameClient/GadgetListBox.h"
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetTextEntry.h"
@@ -509,6 +510,79 @@ void UpdateSlotList( GameInfo *myGame, GameWindow *comboPlayer[],
 			}
 		}
 	}
+}
+
+// -----------------------------------------------------------------------------
+// GeneralsReborn @feature hajiabbasi 13/12/2026 The check box is made here and not in the window files of
+// the two menus, so it has the look of the check box next to it and needs no changed game files.
+// The offsets are in widths and heights of that check box.
+// -----------------------------------------------------------------------------
+GameWindow *CreateNukeModeCheckBox(GameWindow *parent, GameWindow *limitCheckBox, const char *name, Real offsetX, Real offsetY)
+{
+	if (!parent || !limitCheckBox)
+		return nullptr;
+
+	const NameKeyType id = TheNameKeyGenerator->nameToKey(name);
+	GameWindow *checkBox = TheWindowManager->winGetWindowFromId(parent, id);
+	if (checkBox)
+		return checkBox;
+
+	GameWindow *owner = limitCheckBox->winGetParent();
+	Int x, y, width, height;
+	limitCheckBox->winGetPosition(&x, &y);
+	limitCheckBox->winGetSize(&width, &height);
+
+	checkBox = TheWindowManager->gogoGadgetCheckbox(owner, limitCheckBox->winGetStatus(),
+		x + REAL_TO_INT(offsetX * width), y + REAL_TO_INT(offsetY * height), width, height,
+		limitCheckBox->winGetInstanceData(), limitCheckBox->winGetFont(), FALSE);
+	if (!checkBox)
+		return nullptr;
+
+	checkBox->winSetWindowId(id);
+	checkBox->winGetInstanceData()->m_decoratedNameString = name;
+	BitClear(checkBox->winGetInstanceData()->m_state, WIN_STATE_SELECTED | WIN_STATE_HILITED);
+	GadgetCheckBoxSetText(checkBox, TheGameText->FETCH_OR_SUBSTITUTE("GUI:NukeMode", L"AI Builds Nukes"));
+	checkBox->winSetTooltip(TheGameText->FETCH_OR_SUBSTITUTE("TOOLTIP:NukeMode",
+		L"Every computer player builds at least two superweapons (three or four for China and the Superweapon General). The first ones are ordered from minute 4 on."));
+	return checkBox;
+}
+
+// -----------------------------------------------------------------------------
+
+static void setCheckedQuietly(GameWindow *checkBox, Bool checked)
+{
+	if (!checkBox)
+		return;
+
+	if (checked)
+		BitSet(checkBox->winGetInstanceData()->m_state, WIN_STATE_SELECTED);
+	else
+		BitClear(checkBox->winGetInstanceData()->m_state, WIN_STATE_SELECTED);
+}
+
+// -----------------------------------------------------------------------------
+
+void ShowSuperweaponRestriction(GameWindow *limitCheckBox, GameWindow *nukeCheckBox, UnsignedShort restriction)
+{
+	// Setting the first one tells the menu about it as before, and the menu then reads both of them.
+	setCheckedQuietly(nukeCheckBox, restriction == SUPERWEAPONS_NUKE_MODE);
+	GadgetCheckBoxSetChecked(limitCheckBox, restriction != SUPERWEAPONS_UNLIMITED && restriction != SUPERWEAPONS_NUKE_MODE);
+}
+
+// -----------------------------------------------------------------------------
+
+UnsignedShort ReadSuperweaponRestriction(GameWindow *limitCheckBox, GameWindow *nukeCheckBox, Bool nukeClicked)
+{
+	const Bool limit = GadgetCheckBoxIsChecked(limitCheckBox);
+	const Bool nuke = nukeCheckBox && GadgetCheckBoxIsChecked(nukeCheckBox);
+
+	if (limit && nuke)
+	{
+		setCheckedQuietly(nukeClicked ? limitCheckBox : nukeCheckBox, FALSE);
+		return nukeClicked ? SUPERWEAPONS_NUKE_MODE : SUPERWEAPONS_LIMITED;
+	}
+
+	return nuke ? SUPERWEAPONS_NUKE_MODE : limit ? SUPERWEAPONS_LIMITED : SUPERWEAPONS_UNLIMITED;
 }
 
 // -----------------------------------------------------------------------------

@@ -50,6 +50,14 @@ enum
 	PLAYERTEMPLATE_MIN = PLAYERTEMPLATE_OBSERVER
 };
 
+// GeneralsReborn @feature hajiabbasi 13/12/2026 Values of GameInfo::getSuperweaponRestriction().
+enum
+{
+	SUPERWEAPONS_UNLIMITED = 0,
+	SUPERWEAPONS_LIMITED = 1,
+	SUPERWEAPONS_NUKE_MODE = 99,	///< unlimited, and the computer players build at least two of them
+};
+
 /**
   * GameSlot class - maintains information about the contents of a
 	* game slot.  This persists throughout the game.
