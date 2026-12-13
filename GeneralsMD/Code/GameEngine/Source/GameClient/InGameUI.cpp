@@ -3807,6 +3807,15 @@ void InGameUI::postDraw()
 
 		x = m_messagePosition.x;
 		y = m_messagePosition.y;
+
+		// GeneralsReborn @fix hajiabbasi 13/12/2026 Start below the line with the clock, not on top of it.
+		if (m_systemTimePointSize > 0 && m_systemTimeString && isAtHudAnchorPos(m_systemTimePosition))
+		{
+			const Int hudBottom = kHudAnchorY + m_systemTimeString->getFont()->height;
+			if (y < hudBottom)
+				y = hudBottom;
+		}
+
 		for( i = MAX_UI_MESSAGES - 1; i >= 0; i-- )
 		{
 

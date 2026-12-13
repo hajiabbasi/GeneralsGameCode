@@ -255,9 +255,9 @@ static void layoutLine()
 
 	if (s_rows[0].score > 0)
 	{
-		// Computer players have the name of their level, so the army says more.
+		// Computer players have the name of their level, so the army says more, unless it is a random one.
 		const GameSlot *slot = TheGameInfo->getConstSlot(s_rows[0].slotIndex);
-		setText(s_cells[0][COLUMN_NAME], slot->isAI() ? slot->getApparentPlayerTemplateDisplayName() : s_rows[0].player->getPlayerDisplayName());
+		setText(s_cells[0][COLUMN_NAME], slot->isAI() && slot->getApparentPlayerTemplate() >= 0 ? slot->getApparentPlayerTemplateDisplayName() : s_rows[0].player->getPlayerDisplayName());
 		setText(s_cells[0][COLUMN_SCORE], formatNumber(s_rows[0].score));
 	}
 	else
