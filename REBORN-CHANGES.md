@@ -13,4 +13,5 @@ the original project (GPL v3, see `LICENSE.md`). Every change in the source is m
   score and opens to a ranking of all players with the buttons to send cash (key F11,
   `TOGGLE_COMMANDER_BOARD` in CommandMap.ini).
 
-Everyone in a LAN game needs the same build.
+Everyone in a LAN game needs the same build with the same script files. The host refuses other players with
+the message about different versions (the retail check is off in Zero Hour builds of the original project).

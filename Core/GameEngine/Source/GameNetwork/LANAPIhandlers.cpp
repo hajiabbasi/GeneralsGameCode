@@ -300,6 +300,18 @@ void LANAPI::handleRequestJoin( LANMessage *msg, UnsignedInt senderIP )
 				reply.GameNotJoined.playerIP = senderIP;
 				canJoin = false;
 			}
+#else
+			// GeneralsReborn @feature hajiabbasi 13/12/2026 The number of the program covers the scripts of the
+			// computer players. A player without this build and its scripts would go out of sync later on. The
+			// INI files are not compared, because players may have changed the look of their own game.
+			if (msg->GameToJoin.exeCRC != TheGlobalData->m_exeCRC)
+			{
+				reply.messageType = LANMessage::MSG_JOIN_DENY;
+				reply.GameNotJoined.reason = LANAPIInterface::RET_CRC_MISMATCH;
+				reply.GameNotJoined.gameIP = m_localIP;
+				reply.GameNotJoined.playerIP = senderIP;
+				canJoin = false;
+			}
 #endif
 #if defined(RTS_DEBUG)
 			}
