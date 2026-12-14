@@ -139,6 +139,10 @@ struct RebornPlayerView
 	Int silosStopped;			///< of them standing still
 	Int siloDaysLeft;			///< days until the first one is ready, -1 without a silo
 	Int haulers[REBORN_HAULER_COUNT], haulersFree[REBORN_HAULER_COUNT];
+	Int derricksOwned, derricksTotal;								///< oil derricks of the map
+	Bool canEmbargoOil, canEmbargoUranium;					///< owns all derricks, or all mines
+	Int oilEmbargoBy, uraniumEmbargoBy;							///< player index of who has put this player under embargo, -1 nobody
+	Int dayDerricks;																///< barrels a day from the derricks
 };
 
 struct RebornAuctionView
@@ -176,6 +180,7 @@ void RebornGetAuction( RebornAuctionView *view );
 Int RebornMineOwner( Int mine );		///< player index or -1, order: north west, north east, south west, south east
 Bool RebornMinePosition( Int mine, Coord3D *pos );
 Bool RebornWellPosition( Coord3D *pos, Int *ownerIndex );
+Bool RebornIsEmbargoOn( Int playerIndex, Bool uranium );	///< does this player's own embargo run
 
 // ---- orders of the local player (network messages) ---------------------------------------------
 void RebornSendBuyOil( Int barrels );												///< from the game, 100 to 500
@@ -189,3 +194,4 @@ void RebornSendBuyRegulatedGoods();
 void RebornSendRequest( RebornGoodsKind kind, Int price );
 void RebornSendFillRequest( Int id, const ThingTemplate *thing );	///< deliver what is wanted, or take back an own one (thing null)
 void RebornSendBid( Int amount );
+void RebornSendEmbargo( Bool uranium, Bool on );
