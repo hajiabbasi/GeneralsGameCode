@@ -350,8 +350,9 @@ struct GatherRule
 struct DayIncomeRule
 {
 	AsciiString object;
-	Int money;			///< a second
-	Int seconds;
+	Int money;			///< paid every period
+	Int period;			///< seconds
+	Int window;			///< seconds from the start of a day in which it pays, 0 = all day
 };
 
 struct EventRule
@@ -405,6 +406,8 @@ struct EconomyRules
 	AsciiString planePad;
 
 	EventRule events[EVENT_COUNT];
+
+	Bool enabled[REBORN_SYSTEM_COUNT];	///< the switches of the systems, see RebornSystem
 };
 
 EconomyRules::EconomyRules() :
@@ -424,12 +427,18 @@ EconomyRules::EconomyRules() :
 	siloBlastFactor(0),
 	regulatedCount(0)
 {
+	for (Int i = 0; i < REBORN_SYSTEM_COUNT; ++i)
+		enabled[i] = TRUE;
+
 	regulated.kind = REBORN_GOODS_AIRCRAFT;
 	regulated.hauler = REBORN_HAULER_PLANE;
 	regulated.price = 0;
 }
 
 static EconomyRules *s_rules = nullptr;		///< null without the INI block. Lives as long as the program.
+
+/// a system of the INI block is switched on (whether the match has the new sides is asked separately)
+static inline Bool systemOn( RebornSystem system ) { return s_rules != nullptr && s_rules->enabled[system]; }
 
 //-------------------------------------------------------------------------------------------------
 
@@ -457,7 +466,9 @@ static void parseDayIncome( INI *ini, void *, void *store, const void * )
 	DayIncomeRule rule;
 	rule.object = ini->getNextToken();
 	rule.money = INI::scanInt(ini->getNextToken());
-	rule.seconds = INI::scanInt(ini->getNextToken());
+	rule.period = larger(1, INI::scanInt(ini->getNextToken()));
+	const char *window = ini->getNextTokenOrNull();
+	rule.window = window ? larger(0, INI::scanInt(window)) : 0;
 	((std::vector<DayIncomeRule> *)store)->push_back(rule);
 }
 
@@ -630,6 +641,19 @@ void parseRebornEconomyBlock( INI *ini )
 		RULE( "PlanePad",						parseName,				planePad ),
 
 		RULE( "Event",							parseEvent,				events ),
+
+		RULE( "OilEnabled",					INI::parseBool,		enabled[REBORN_SYSTEM_OIL] ),
+		RULE( "BitcoinEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_BITCOIN] ),
+		RULE( "OilMarketEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_OIL_MARKET] ),
+		RULE( "UraniumEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_URANIUM] ),
+		RULE( "ArmsMarketEnabled",	INI::parseBool,		enabled[REBORN_SYSTEM_ARMS_MARKET] ),
+		RULE( "EmbargoEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_EMBARGO] ),
+		RULE( "PeopleEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_PEOPLE] ),
+		RULE( "DayNightEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_DAY_NIGHT] ),
+		RULE( "PalaceRuleEnabled",	INI::parseBool,		enabled[REBORN_SYSTEM_PALACE] ),
+		RULE( "HiddenEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_HIDDEN] ),
+		RULE( "SiloBlastEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_SILO_BLAST] ),
+		RULE( "UnitRulesEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_UNIT_RULES] ),
 		{ nullptr, nullptr, nullptr, 0 }
 	};
 
@@ -1352,10 +1376,10 @@ Int RebornEconomy::embargoBy( Int index, Bool uranium ) const
 
 Bool RebornEconomy::canEmbargo( Int index, Bool uranium ) const
 {
-	if (playerOf(index) == nullptr)
+	if (playerOf(index) == nullptr || !systemOn(REBORN_SYSTEM_EMBARGO))
 		return FALSE;
 	if (uranium)
-		return players[index].minesOwned == REBORN_MINE_COUNT;
+		return systemOn(REBORN_SYSTEM_URANIUM) && players[index].minesOwned == REBORN_MINE_COUNT;
 	return derricksTotal >= s_rules->embargoMinDerricks && players[index].derricksOwned == derricksTotal;
 }
 
@@ -1439,6 +1463,22 @@ void RebornEconomy::start()
 		return;
 	}
 
+	// With every system switched off the match runs as without the INI block.
+	Int systems = 0;
+	for (i = 0; i < REBORN_SYSTEM_COUNT; ++i)
+		systems += systemOn((RebornSystem)i) ? 1 : 0;
+	if (systems == 0)
+	{
+		active = FALSE;
+		memset(players, 0, sizeof(players));
+		log("START not active: every system is switched off");
+		return;
+	}
+	log("START systems oil=%d bitcoin=%d oilMarket=%d uranium=%d arms=%d embargo=%d people=%d dayNight=%d palace=%d hidden=%d siloBlast=%d units=%d",
+		(Int)systemOn(REBORN_SYSTEM_OIL), (Int)systemOn(REBORN_SYSTEM_BITCOIN), (Int)systemOn(REBORN_SYSTEM_OIL_MARKET), (Int)systemOn(REBORN_SYSTEM_URANIUM),
+		(Int)systemOn(REBORN_SYSTEM_ARMS_MARKET), (Int)systemOn(REBORN_SYSTEM_EMBARGO), (Int)systemOn(REBORN_SYSTEM_PEOPLE), (Int)systemOn(REBORN_SYSTEM_DAY_NIGHT),
+		(Int)systemOn(REBORN_SYSTEM_PALACE), (Int)systemOn(REBORN_SYSTEM_HIDDEN), (Int)systemOn(REBORN_SYSTEM_SILO_BLAST), (Int)systemOn(REBORN_SYSTEM_UNIT_RULES));
+
 	for (i = 0; i < MAX_PLAYER_COUNT; ++i)
 	{
 		PlayerState &p = players[i];
@@ -1448,8 +1488,8 @@ void RebornEconomy::start()
 		p.palace = INVALID_ID;
 		if (p.role != REBORN_ROLE_NONE)
 		{
-			p.barrels = s_rules->startBarrels;
-			p.autoBuy = isComputer(ThePlayerList->getNthPlayer(i));
+			p.barrels = systemOn(REBORN_SYSTEM_OIL) ? s_rules->startBarrels : 0;
+			p.autoBuy = systemOn(REBORN_SYSTEM_OIL_MARKET) && isComputer(ThePlayerList->getNthPlayer(i));
 		}
 		const Player *player = ThePlayerList->getNthPlayer(i);
 		log("START player=%d side=%s role=%d computer=%d cash=%d", i, player->getSide().str(), (Int)p.role, (Int)isComputer(player),
@@ -1584,14 +1624,14 @@ void RebornEconomy::placeThings()
 
 	// Somebody who has to be able to walk there: the first unit of the first player that has one
 	const Object *walker = nullptr;
-	for (const Object *obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject())
+	for (const Object *unit = TheGameLogic->getFirstObject(); unit; unit = unit->getNextObject())
 	{
-		if (players[ownerOf(obj)].inMatch && obj->getAIUpdateInterface() && !obj->isKindOf(KINDOF_IMMOBILE) && !obj->isKindOf(KINDOF_AIRCRAFT)
-				&& (walker == nullptr || obj->getID() < walker->getID()))
-			walker = obj;
+		if (players[ownerOf(unit)].inMatch && unit->getAIUpdateInterface() && !unit->isKindOf(KINDOF_IMMOBILE) && !unit->isKindOf(KINDOF_AIRCRAFT)
+				&& (walker == nullptr || unit->getID() < walker->getID()))
+			walker = unit;
 	}
 
-	Object *obj = placeThing(s_rules->wellObject, middle, walker, taken);
+	Object *obj = systemOn(REBORN_SYSTEM_OIL) ? placeThing(s_rules->wellObject, middle, walker, taken) : nullptr;
 	if (obj)
 	{
 		well = obj->getID();
@@ -1611,7 +1651,7 @@ void RebornEconomy::placeThings()
 		wanted.x = (middle.x + (i % 2 == 0 ? extent.lo.x : extent.hi.x)) * 0.5f;
 		wanted.y = (middle.y + (i < 2 ? extent.hi.y : extent.lo.y)) * 0.5f;
 		wanted.z = 0.0f;
-		obj = placeThing(s_rules->mineObject, wanted, walker, taken);
+		obj = systemOn(REBORN_SYSTEM_URANIUM) ? placeThing(s_rules->mineObject, wanted, walker, taken) : nullptr;
 		if (obj)
 		{
 			mines[i] = obj->getID();
@@ -1773,7 +1813,11 @@ void RebornEconomy::updateOwners()
 			continue;
 
 		// Palace: once there was one, losing the last one is the end.
-		if (p.palace != INVALID_ID)
+		if (!systemOn(REBORN_SYSTEM_PALACE))
+		{
+			// no palace rule
+		}
+		else if (p.palace != INVALID_ID)
 		{
 			p.hadPalace = TRUE;
 			const Object *palace = findObject(p.palace);
@@ -1789,7 +1833,7 @@ void RebornEconomy::updateOwners()
 				}
 			}
 		}
-		else if (p.hadPalace && !p.palaceLost)
+		else if (p.hadPalace && !p.palaceLost && playerOf(i))
 		{
 			p.palaceLost = TRUE;
 			tell(EVERYBODY, EVENT_PALACE_LOST, 0, 0, ThePlayerList->getNthPlayer(i)->getPlayerDisplayName());
@@ -1839,6 +1883,22 @@ void RebornEconomy::releaseDefeated( Int index )
 // The day and the money
 //-------------------------------------------------------------------------------------------------
 
+/** The money of a player by source for the log: what the day brought so far. "income" counts what the economy itself
+	pays (complex, Bitcoin, the two shares, sales to the game, the well, supplies), not trades between players. */
+static void logMoney( RebornEconomy &economy, const char *tag, Int day, Int index )
+{
+	const PlayerState &p = economy.players[index];
+	Player *player = ThePlayerList->getNthPlayer(index);
+	const Int income = p.money[MONEY_COMPLEX] + p.money[MONEY_DAY_INCOME] + p.money[MONEY_SHARE] + p.money[MONEY_IMPORTER_SHARE]
+		+ p.money[MONEY_OIL_SOLD] + p.money[MONEY_WELL] + p.money[MONEY_SUPPLIES];
+	char line[600];
+	Int used = sprintf(line, "%s day=%d player=%d side=%s cash=%u income=%d", tag, day, index, player->getSide().str(),
+		player->getMoney()->countMoney(), income);
+	for (Int source = 0; source < MONEY_SOURCE_COUNT; ++source)
+		used += sprintf(line + used, " %s=%d", s_moneyNames[source], p.money[source]);
+	economy.log("%s", line);
+}
+
 void RebornEconomy::newDay()
 {
 	const Int today = day();
@@ -1850,26 +1910,20 @@ void RebornEconomy::newDay()
 			continue;
 
 		if (lastDay > 0)
-		{
-			char line[512];
-			Int used = sprintf(line, "DAYSUM day=%d player=%d cash=%u", lastDay, i, ThePlayerList->getNthPlayer(i)->getMoney()->countMoney());
-			for (Int source = 0; source < MONEY_SOURCE_COUNT; ++source)
-				used += sprintf(line + used, " %s=%d", s_moneyNames[source], p.money[source]);
-			log("%s", line);
-		}
+			logMoney(*this, "DAYSUM", lastDay, i);
 		memset(p.money, 0, sizeof(p.money));
 		p.boughtToday = 0;
 		p.autoBoughtToday = 0;
 		p.sharedMoneyToday = 0;
 
-		if (p.role != REBORN_ROLE_NONE && playerOf(i))
+		if (p.role != REBORN_ROLE_NONE && playerOf(i) && systemOn(REBORN_SYSTEM_OIL_MARKET))
 			tell(i, EVENT_DAY, today, RebornOilPrice(today));
-		if (p.autoBuy && p.role != REBORN_ROLE_NONE && playerOf(i))
+		if (p.autoBuy && p.role != REBORN_ROLE_NONE && playerOf(i) && systemOn(REBORN_SYSTEM_OIL_MARKET))
 			p.autoPending = TRUE;
 	}
 	lastDay = today;
 
-	auctionOpen = s_rules->auctionSeconds > 0 && s_rules->auctionAmount > 0;
+	auctionOpen = systemOn(REBORN_SYSTEM_URANIUM) && s_rules->auctionSeconds > 0 && s_rules->auctionAmount > 0;
 	auctionBid = 0;
 	auctionBidder = -1;
 	bidLogCount = 0;
@@ -1887,16 +1941,17 @@ void RebornEconomy::updateIncome()
 		if (playerOf(i) == nullptr)
 			continue;
 
-		if (p.role != REBORN_ROLE_NONE)
+		if (p.role != REBORN_ROLE_NONE && systemOn(REBORN_SYSTEM_OIL))
 		{
 			addBarrels(i, advance(&p.giftPart, giftToday(i), frames));
 			const Int workerFrames = frames * s_rules->complexWorkers;
 			addBarrels(i, advance(&p.complexPart, s_rules->complexBarrels * p.workers, workerFrames));
 			pay(i, advance(&p.complexMoneyPart, s_rules->complexMoney * p.workers, workerFrames), MONEY_COMPLEX, FALSE);
-			addBarrels(i, advance(&p.derrickPart, s_rules->derrickBarrels * p.derricksOwned, frames));
+			if (systemOn(REBORN_SYSTEM_EMBARGO))
+				addBarrels(i, advance(&p.derrickPart, s_rules->derrickBarrels * p.derricksOwned, frames));
 
 			// Auto-buy waits while an embargo keeps it away.
-			if (p.autoPending && embargoBy(i, FALSE) < 0)
+			if (p.autoPending && systemOn(REBORN_SYSTEM_OIL_MARKET) && embargoBy(i, FALSE) < 0)
 			{
 				p.autoPending = FALSE;
 				const Int price = RebornOilPrice(day());
@@ -1919,7 +1974,7 @@ void RebornEconomy::updateIncome()
 	}
 
 	// The well: barrels for the two armies, the price of the game's buying for the others.
-	if (wellOwner >= 0 && playerOf(wellOwner))
+	if (wellOwner >= 0 && playerOf(wellOwner) && systemOn(REBORN_SYSTEM_OIL))
 	{
 		if (players[wellOwner].role != REBORN_ROLE_NONE)
 			addBarrels(wellOwner, advance(&wellPart, s_rules->wellBarrels, frames));
@@ -1959,7 +2014,9 @@ void RebornEconomy::updateDayIncome()
 		const Int owner = ownerOf(obj);
 		Player *player = playerOf(owner);
 		const DayIncomeRule &rule = s_rules->dayIncomes[classify(obj->getTemplate()).dayIncome];
-		if (player == nullptr || frame >= rule.seconds * LOGICFRAMES_PER_SECOND || obj->isDisabled() || !player->getEnergy()->hasSufficientPower())
+		if (player == nullptr || (frame / LOGICFRAMES_PER_SECOND) % rule.period != 0)
+			continue;
+		if ((rule.window > 0 && frame >= rule.window * LOGICFRAMES_PER_SECOND) || obj->isDisabled() || !player->getEnergy()->hasSufficientPower())
 			continue;
 
 		pay(owner, rule.money, MONEY_DAY_INCOME, FALSE);
@@ -3925,9 +3982,10 @@ void RebornEconomy::updateComputers()
 		if (canEmbargo(i, TRUE))
 			setEmbargo(i, TRUE, TRUE);
 
-		if (p.role != REBORN_ROLE_NONE)
+		if (p.role != REBORN_ROLE_NONE && systemOn(REBORN_SYSTEM_OIL))
 		{
-			p.autoBuy = TRUE;
+			const Bool market = systemOn(REBORN_SYSTEM_OIL_MARKET);
+			p.autoBuy = market;
 
 			// enough tankers: one for up to three plants
 			const Int wanted = p.plants > 0 && p.stores > 0 ? 1 + p.plants / 3 : 0;
@@ -3949,10 +4007,10 @@ void RebornEconomy::updateComputers()
 			}
 
 			// the producer sells what would be lost; the other buys offers that are not much dearer than the game
-			if (p.role == REBORN_ROLE_PRODUCER && p.capacity > 0 && p.barrels > p.capacity * 8 / 10)
+			if (market && p.role == REBORN_ROLE_PRODUCER && p.capacity > 0 && p.barrels > p.capacity * 8 / 10)
 				sellOil(i, (p.barrels - p.capacity * 6 / 10) / 100 * 100);
 
-			for (Int k = (Int)oilOrders.size() - 1; k >= 0; --k)
+			for (Int k = market ? (Int)oilOrders.size() - 1 : -1; k >= 0; --k)
 			{
 				if (k >= (Int)oilOrders.size())
 					continue;
@@ -3970,7 +4028,7 @@ void RebornEconomy::updateComputers()
 		}
 
 		// arms: fill a well paid request, or buy a bargain, once a day
-		if (p.computerBoughtDay != today && GameLogicRandomValue(0, 5) == 0)
+		if (systemOn(REBORN_SYSTEM_ARMS_MARKET) && p.computerBoughtDay != today && GameLogicRandomValue(0, 5) == 0)
 		{
 			size_t k;
 			for (k = 0; k < requests.size(); ++k)
@@ -4055,6 +4113,7 @@ void RebornEconomy::updateLog()
 			p.plants, p.plantsDry, p.tankers, p.tankersLoaded, quotaLeft(i), (Int)p.autoBuy, p.uranium, p.minesOwned, p.silos,
 			p.silosCounting, p.silosStopped, p.siloDaysLeft, player->getEnergy()->getProduction(), player->getEnergy()->getConsumption(),
 			(Int)p.embargoOil, (Int)p.embargoUranium, embargoBy(i, FALSE), embargoBy(i, TRUE));
+		logMoney(*this, "MONEY", day(), i);
 	}
 	log("MARKET oilOrders=%d goods=%d requests=%d deliveries=%d regulated=%d auction=%d bid=%d bidder=%d",
 		(Int)oilOrders.size(), (Int)goodsOrders.size(), (Int)requests.size(), (Int)deliveries.size(), regulatedLeft, (Int)auctionOpen,
@@ -4082,20 +4141,44 @@ void RebornEconomy::update()
 	updateOwners();
 	if (day() != lastDay)
 		newDay();
-	updateStores();
-	updatePeople();
+
+	// every system only when it is switched on in the INI block
+	if (systemOn(REBORN_SYSTEM_OIL))
+		updateStores();
+	if (systemOn(REBORN_SYSTEM_PEOPLE))
+	{
+		updatePeople();
+	}
+	else
+	{
+		for (Int i = 0; i < MAX_PLAYER_COUNT; ++i)
+			players[i].workers = players[i].complexes * s_rules->complexWorkers;	// as if every complex had its workers
+	}
 	updateIncome();
-	updatePlants();
-	updateTankers();
-	updateSilos();
-	updateAuction();
-	bidForComputers(*this);
-	updateDayIncome();
-	updateOffers();
-	updateDeliveries();
-	updateLeashes();
-	updateGatherers();
-	updateAmbushers();
+	if (systemOn(REBORN_SYSTEM_OIL))
+	{
+		updatePlants();
+		updateTankers();
+	}
+	if (systemOn(REBORN_SYSTEM_URANIUM))
+	{
+		updateSilos();
+		updateAuction();
+		bidForComputers(*this);
+	}
+	if (systemOn(REBORN_SYSTEM_BITCOIN))
+		updateDayIncome();
+	if (systemOn(REBORN_SYSTEM_ARMS_MARKET))
+	{
+		updateOffers();
+		updateDeliveries();
+	}
+	if (systemOn(REBORN_SYSTEM_UNIT_RULES))
+	{
+		updateLeashes();
+		updateGatherers();
+		updateAmbushers();
+	}
 	updateBlasts();
 	if (now() % AI_FRAMES == 0)
 		updateComputers();
@@ -4113,6 +4196,27 @@ void RebornEconomy::handleOrder( Player *player, Int order, Int a, Int b, Int c,
 	if (index < 0 || index >= MAX_PLAYER_COUNT || !players[index].inMatch)
 		return;
 	log("ORDER player=%d order=%d %d %d %d", index, order, a, b, c);
+
+	// an order of a system that is switched off is dropped
+	RebornSystem system = REBORN_SYSTEM_COUNT;
+	switch (order)
+	{
+		case REBORN_ORDER_BUY_OIL: case REBORN_ORDER_SELL_OIL: case REBORN_ORDER_AUTO_BUY: case REBORN_ORDER_OFFER_OIL: case REBORN_ORDER_TAKE_OIL:
+			system = systemOn(REBORN_SYSTEM_OIL) ? REBORN_SYSTEM_OIL_MARKET : REBORN_SYSTEM_OIL;
+			break;
+		case REBORN_ORDER_SELL_GOODS: case REBORN_ORDER_BUY_GOODS: case REBORN_ORDER_BUY_REGULATED: case REBORN_ORDER_REQUEST: case REBORN_ORDER_FILL_REQUEST:
+			system = REBORN_SYSTEM_ARMS_MARKET;
+			break;
+		case REBORN_ORDER_BID:			system = REBORN_SYSTEM_URANIUM; break;
+		case REBORN_ORDER_EMBARGO:	system = REBORN_SYSTEM_EMBARGO; break;
+		case REBORN_ORDER_AMBUSH:		system = REBORN_SYSTEM_UNIT_RULES; break;
+		default: break;
+	}
+	if (system == REBORN_SYSTEM_COUNT || !systemOn(system))
+	{
+		log("ORDER dropped: its system is switched off");
+		return;
+	}
 
 	switch (order)
 	{
@@ -5026,12 +5130,12 @@ Bool RebornIsPalaceLost( const Player *player )
 	if (!isActive() || player == nullptr)
 		return FALSE;
 	const Int index = player->getPlayerIndex();
-	return index >= 0 && index < MAX_PLAYER_COUNT && s_economy->players[index].palaceLost;
+	return systemOn(REBORN_SYSTEM_PALACE) && index >= 0 && index < MAX_PLAYER_COUNT && s_economy->players[index].palaceLost;
 }
 
 Bool RebornCanDetect( const Object *detector, const Object *hidden )
 {
-	if (!isActive() || hidden == nullptr)
+	if (!isActive() || hidden == nullptr || !systemOn(REBORN_SYSTEM_HIDDEN))
 		return TRUE;
 	const UnsignedInt flags = s_economy->flagsOf(hidden);
 	if (!(flags & IS_HIDDEN))
@@ -5041,7 +5145,7 @@ Bool RebornCanDetect( const Object *detector, const Object *hidden )
 
 Bool RebornReplacesDeposit( const Object *derrick )
 {
-	if (!isActive() || derrick == nullptr || !(s_economy->flagsOf(derrick) & IS_DERRICK))
+	if (!isActive() || derrick == nullptr || !systemOn(REBORN_SYSTEM_EMBARGO) || !(s_economy->flagsOf(derrick) & IS_DERRICK))
 		return FALSE;
 	const Int owner = ownerOf(derrick);
 	return s_economy->players[owner].inMatch && s_economy->players[owner].role != REBORN_ROLE_NONE;
@@ -5051,7 +5155,7 @@ Bool RebornReplacesDeposit( const Object *derrick )
 	Not when it is sold, not finished, or its owner is defeated or gave up. */
 void RebornOnObjectDie( Object *obj )
 {
-	if (!isActive() || obj == nullptr)
+	if (!isActive() || obj == nullptr || !systemOn(REBORN_SYSTEM_SILO_BLAST))
 		return;
 	RebornEconomy &e = *s_economy;
 	const ThingClass &found = e.classify(obj->getTemplate());
@@ -5089,7 +5193,7 @@ UnsignedInt RebornSupplyTrip( const Object *truck, UnsignedInt money )
 		return money;
 	RebornEconomy &e = *s_economy;
 	const ThingClass &found = e.classify(truck->getTemplate());
-	if (found.gather >= 0)
+	if (found.gather >= 0 && systemOn(REBORN_SYSTEM_UNIT_RULES))
 		money *= (UnsignedInt)larger(1, s_rules->gatherers[found.gather].factor);
 	const Int owner = ownerOf(truck);
 	if (e.players[owner].inMatch)
@@ -5099,13 +5203,18 @@ UnsignedInt RebornSupplyTrip( const Object *truck, UnsignedInt money )
 
 Bool RebornIsInAmbush( const Object *obj )
 {
-	if (!isActive() || obj == nullptr)
+	if (!isActive() || obj == nullptr || !systemOn(REBORN_SYSTEM_UNIT_RULES))
 		return FALSE;
 	const std::vector<ObjectID> &list = s_economy->ambushers;
 	return std::find(list.begin(), list.end(), obj->getID()) != list.end();
 }
 
 Snapshot *RebornEconomySnapshot() { return &getEconomy(); }
+
+Bool RebornIsSystemOn( Int system )
+{
+	return isActive() && system >= 0 && system < REBORN_SYSTEM_COUNT && s_rules->enabled[system];
+}
 
 void RebornSetLogFile( const char *path )
 {
