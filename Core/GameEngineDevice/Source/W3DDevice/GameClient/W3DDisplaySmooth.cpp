@@ -58,6 +58,17 @@ enum
 };
 
 //-------------------------------------------------------------------------------------------------
+/** The colour list is a different vector class in the two games */
+//-------------------------------------------------------------------------------------------------
+template <class COLORS>
+static void setLastColors( COLORS &colors, unsigned long colorB, unsigned long colorC )
+{
+	const int last = colors.Count() - 1;
+	colors[last - 1] = colorB;
+	colors[last] = colorC;
+}
+
+//-------------------------------------------------------------------------------------------------
 static unsigned long scaleAlpha( Color color, Real factor )
 {
 	const unsigned long bits = (unsigned long)color;
@@ -85,10 +96,7 @@ static void addTriangle( Render2DClass *render, const Vector2 &a, const Vector2 
 		render->Add_Tri( a, b, c, none, none, none, colorA );
 	}
 
-	DynamicVectorClass<unsigned long> &colors = render->Get_Color_Array();
-	const int last = colors.Count() - 1;
-	colors[last - 1] = colorB;
-	colors[last] = colorC;
+	setLastColors( render->Get_Color_Array(), colorB, colorC );
 }
 
 //-------------------------------------------------------------------------------------------------

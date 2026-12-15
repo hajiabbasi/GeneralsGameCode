@@ -94,34 +94,34 @@ enum ButtonLook
 
 enum MarketAction
 {
-	ACT_NONE = -1,
-	ACT_CLOSE,
-	ACT_TAB,
-	ACT_LANGUAGE,
-	ACT_WEATHER,
-	ACT_OPEN,
-	ACT_LOT,
-	ACT_AUTO_BUY,
-	ACT_TAKE_OIL_ORDER,
-	ACT_OIL_MODE,
-	ACT_SLIDER,
-	ACT_OIL_PRICE,
-	ACT_SELL_TO_GAME,
-	ACT_OFFER_OIL,
-	ACT_WANT_OIL,
-	ACT_EMBARGO,
-	ACT_BID,
-	ACT_FILTER,
-	ACT_BUY_GOODS,
-	ACT_BUY_REGULATED,
-	ACT_FILL_REQUEST,
-	ACT_ARMS_MODE,
-	ACT_PICK,
-	ACT_KIND,
-	ACT_ARMS_PRICE,
-	ACT_PUT_UP,
-	ACT_PLACE_REQUEST,
-	ACT_SCROLL,		///< value: list * 2 + (0 back, 1 forward)
+	MKT_NONE = -1,
+	MKT_CLOSE,
+	MKT_TAB,
+	MKT_LANGUAGE,
+	MKT_WEATHER,
+	MKT_OPEN,
+	MKT_LOT,
+	MKT_AUTO_BUY,
+	MKT_TAKE_OIL_ORDER,
+	MKT_OIL_MODE,
+	MKT_SLIDER,
+	MKT_OIL_PRICE,
+	MKT_SELL_TO_GAME,
+	MKT_OFFER_OIL,
+	MKT_WANT_OIL,
+	MKT_EMBARGO,
+	MKT_BID,
+	MKT_FILTER,
+	MKT_BUY_GOODS,
+	MKT_BUY_REGULATED,
+	MKT_FILL_REQUEST,
+	MKT_ARMS_MODE,
+	MKT_PICK,
+	MKT_KIND,
+	MKT_ARMS_PRICE,
+	MKT_PUT_UP,
+	MKT_PLACE_REQUEST,
+	MKT_SCROLL,		///< value: list * 2 + (0 back, 1 forward)
 };
 
 enum MarketList
@@ -190,7 +190,7 @@ static Int s_moveX = 0;					///< pixels the player has moved the window away fro
 static Int s_moveY = 0;
 static Bool s_isMoving = FALSE;
 static ICoord2D s_moveStart;
-static Int s_pressAction = ACT_NONE;
+static Int s_pressAction = MKT_NONE;
 static Int s_pressValue = 0;
 static Bool s_pressInStrip = FALSE;
 static IRegion2D s_sliderArea;
@@ -932,7 +932,7 @@ static Bool addHit( const IRegion2D &area, Int action, Int value, Bool enabled )
 		s_hits[s_hitCount].value = value;
 		++s_hitCount;
 	}
-	return over && (s_pressAction == ACT_NONE || (s_pressAction == action && s_pressValue == value));
+	return over && (s_pressAction == MKT_NONE || (s_pressAction == action && s_pressValue == value));
 }
 
 static const Hit *findHit( const Hit *hits, Int count, Int x, Int y )
@@ -1344,7 +1344,7 @@ static void drawSlider( Real x, Real y, Real width, Int value, Int maximum )
 
 	s_sliderArea = area;
 	s_sliderMax = maximum;
-	addHit( area, ACT_SLIDER, 0, s_canOrder && maximum > 0 );
+	addHit( area, MKT_SLIDER, 0, s_canOrder && maximum > 0 );
 }
 
 /** the - number + control, always left to right */
@@ -1399,7 +1399,7 @@ static void drawScrollArrows( Real x, Real y, Real width, Int list )
 	{
 		const Real left = forward ? end - 26.0f : end - 56.0f;
 		const Bool enabled = forward ? state.first + state.visible < state.count : state.first > 0;
-		drawButton( left, y, 26.0f, 22.0f, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, enabled, ACT_SCROLL, list * 2 + forward, 11.0f );
+		drawButton( left, y, 26.0f, 22.0f, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, enabled, MKT_SCROLL, list * 2 + forward, 11.0f );
 		const IRegion2D area = toScreen( left, y, 26.0f, 22.0f );
 		const Real cx = (area.lo.x + area.hi.x) * 0.5f, cy = (area.lo.y + area.hi.y) * 0.5f, size = 4.0f * s_canvas.scale;
 		Display::SmoothPoint arrow[3];
@@ -1596,7 +1596,7 @@ static void drawHeader()
 		if( widths[tab] <= 0.0f )
 			continue;
 		const IRegion2D area = toScreen( navX, 20, widths[tab], 38 );
-		const Bool hot = addHit( area, ACT_TAB, tab, TRUE );
+		const Bool hot = addHit( area, MKT_TAB, tab, TRUE );
 		if( tab == s_tab )
 			roundPixels( area, 5.0f, s_accent, 0 );
 		drawText( getText( tabNames[tab] ), navX, 20, widths[tab], 38, 16.0f, tab == s_tab, tab == s_tab ? DARK_TEXT : (hot ? BRIGHT : DIM), ALIGN_MIDDLE );
@@ -1605,7 +1605,7 @@ static void drawHeader()
 
 	// from the other end: close, language, day look, then cash, day and the time to the next day
 	Real end = DESIGN_WIDTH - 22.0f;
-	drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, ACT_CLOSE, 0 );
+	drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_CLOSE, 0 );
 	{
 		const IRegion2D area = toScreen( end - 36, 21, 36, 36 );
 		const Real cx = (area.lo.x + area.hi.x) * 0.5f, cy = (area.lo.y + area.hi.y) * 0.5f, size = 5.5f * s_canvas.scale;
@@ -1618,9 +1618,9 @@ static void drawHeader()
 		TheDisplay->drawSmoothLine( cross, 2, 1.6f * s_canvas.scale );
 	}
 	end -= 44.0f;
-	drawButton( end - 36, 21, 36, 36, UnicodeString( s_persian ? L"EN" : L"\x0641\x0627" ), UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, ACT_LANGUAGE, 0, 14.0f );
+	drawButton( end - 36, 21, 36, 36, UnicodeString( s_persian ? L"EN" : L"\x0641\x0627" ), UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_LANGUAGE, 0, 14.0f );
 	end -= 44.0f;
-	drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, ACT_WEATHER, 0 );
+	drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_WEATHER, 0 );
 	const IRegion2D weather = toScreen( end - 36, 21, 36, 36 );
 	drawWeatherIcon( weather, IsDayLookOn() );
 	const Bool weatherHint = isMouseIn( weather );
@@ -1912,7 +1912,7 @@ static void drawPriceChart( Real x, Real y, Real width, Real height )
 static void drawBarrelLot( Real x, Real y, Real width, Real height, Int lot, Bool done, Bool lit, Bool blocked )
 {
 	const IRegion2D area = toScreen( x, y, width, height );
-	addHit( area, ACT_LOT, lot, s_canOrder && !done && !blocked );
+	addHit( area, MKT_LOT, lot, s_canOrder && !done && !blocked );
 
 	Color back = (Color)0xA80A0E13, edge = LINE2;
 	if( lit && !blocked )
@@ -1963,11 +1963,11 @@ static void drawEmbargoButton( Real x, Real y, Real width, Real height, Bool ura
 	const UnicodeString title = getText( uranium ? TEXT_EMBARGO_URANIUM : TEXT_EMBARGO_OIL );
 	if( on )
 	{
-		drawButton( x, y, width, height, title, getText( TEXT_EMBARGO_LIFT ), LOOK_EMBARGO_ON, s_canOrder, ACT_EMBARGO, uranium ? 1 : 0, 14.0f );
+		drawButton( x, y, width, height, title, getText( TEXT_EMBARGO_LIFT ), LOOK_EMBARGO_ON, s_canOrder, MKT_EMBARGO, uranium ? 1 : 0, 14.0f );
 		return;
 	}
 
-	drawButton( x, y, width, height, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_EMBARGO, s_canOrder, ACT_EMBARGO, uranium ? 1 : 0 );
+	drawButton( x, y, width, height, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_EMBARGO, s_canOrder, MKT_EMBARGO, uranium ? 1 : 0 );
 	drawText( title, x, y + 6, width, 22, 14.0f, TRUE, s_canOrder ? BRIGHT : DIM, ALIGN_MIDDLE );
 	const std::vector<UnicodeString> &lines = wrapText( getText( uranium ? TEXT_EMBARGO_OFF_HINT_U : TEXT_EMBARGO_OFF_HINT ), 11.5f, width - 14 );
 	for( size_t i = 0; i < lines.size() && i < 2; ++i )
@@ -2070,7 +2070,7 @@ static void drawOilMarket()
 		sayColor = GOOD;
 	}
 	drawText( fitText( say, 15.0f, s_hoverLot > 0, width - 250 ), x, 606, width - 250, 28, 15.0f, s_hoverLot > 0, sayColor );
-	drawSwitch( x + width - 240, 607, 240, s_view.autoBuy, getText( TEXT_AUTO_BUY ), ACT_AUTO_BUY, s_canOrder );
+	drawSwitch( x + width - 240, 607, 240, s_view.autoBuy, getText( TEXT_AUTO_BUY ), MKT_AUTO_BUY, s_canOrder );
 }
 
 static void drawOilTrade()
@@ -2113,7 +2113,7 @@ static void drawOilTrade()
 			enabled = enabled && s_cash >= value && s_view.barrels + order.barrels <= s_view.barrelCapacity;
 		}
 		const Real buttonW = buttonWidth( label, 15.0f, FALSE, 90.0f );
-		drawButton( x + width - buttonW, y + 24, buttonW, 36, label, UnicodeString::TheEmptyString, LOOK_PLAIN, enabled, ACT_TAKE_OIL_ORDER, order.id );
+		drawButton( x + width - buttonW, y + 24, buttonW, 36, label, UnicodeString::TheEmptyString, LOOK_PLAIN, enabled, MKT_TAKE_OIL_ORDER, order.id );
 
 		drawSquareDot( x, y + 17, 10.0f, mine ? s_accent : getPlayerColor( order.playerIndex ) );
 		const Real textW = width - buttonW - 31.0f;
@@ -2128,7 +2128,7 @@ static void drawOilTrade()
 	// own orders
 	lineAcross( x, 436, width, LINE );
 	const MarketText modes[2] = { TEXT_I_SELL, TEXT_I_BUY };
-	drawChoice( x, 450, width, 38, modes, 2, s_oilSelling ? 0 : 1, ACT_OIL_MODE );
+	drawChoice( x, 450, width, 38, modes, 2, s_oilSelling ? 0 : 1, MKT_OIL_MODE );
 
 	const Int maximum = getOilAmountMaximum();
 	s_oilAmount = std::max( 0, std::min( s_oilAmount, maximum ) );
@@ -2137,7 +2137,7 @@ static void drawOilTrade()
 	drawSlider( x, 528, width, s_oilAmount, maximum );
 
 	drawText( getText( TEXT_PRICE_BARREL ), x, 562, width, 34, 13.5f, FALSE, DIM );
-	drawStepper( x + width - 150, 562, 150, formatCents( getOilCents() ), ACT_OIL_PRICE );
+	drawStepper( x + width - 150, 562, 150, formatCents( getOilCents() ), MKT_OIL_PRICE );
 
 	const Int worth = s_oilAmount * getOilCents() / 100;
 	if( s_oilSelling )
@@ -2151,14 +2151,14 @@ static void drawOilTrade()
 				note = fillText( TEXT_SHARE_CUT, getPlayerName( importer ) );
 		}
 		drawButton( x, 610, half, 66, getText( TEXT_TO_GAME ), formatMoney( getGameBuyPrice( s_oilAmount ) ), LOOK_PLAIN,
-			s_canOrder && s_oilAmount > 0, ACT_SELL_TO_GAME, 0, 15.0f, note );
+			s_canOrder && s_oilAmount > 0, MKT_SELL_TO_GAME, 0, 15.0f, note );
 		drawButton( x + half + 10.0f, 610, half, 66, getText( TEXT_TO_PLAYERS ), formatMoney( worth ), LOOK_GO,
-			s_canOrder && s_oilAmount > 0, ACT_OFFER_OIL, 0 );
+			s_canOrder && s_oilAmount > 0, MKT_OFFER_OIL, 0 );
 	}
 	else
 	{
 		drawButton( x, 610, width, 66, getText( TEXT_PLACE_BUY ), formatMoney( worth ), LOOK_GO,
-			s_canOrder && s_oilAmount > 0 && s_cash >= worth, ACT_WANT_OIL, 0 );
+			s_canOrder && s_oilAmount > 0 && s_cash >= worth, MKT_WANT_OIL, 0 );
 	}
 }
 
@@ -2267,7 +2267,7 @@ static void drawGoods()
 		const UnicodeString label = fillText( TEXT_TAKE, formatMoney( regulatedPrice ) );
 		const Real bw = buttonWidth( label, 15.0f, TRUE, 110.0f );
 		drawButton( tx + tw - bw, 214, bw, 36, label, UnicodeString::TheEmptyString, LOOK_GO,
-			s_canOrder && left > 0 && s_cash >= regulatedPrice && s_view.haulersFree[REBORN_HAULER_PLANE] >= 0, ACT_BUY_REGULATED, 0 );
+			s_canOrder && left > 0 && s_cash >= regulatedPrice && s_view.haulersFree[REBORN_HAULER_PLANE] >= 0, MKT_BUY_REGULATED, 0 );
 	}
 
 	// what the players sell
@@ -2282,7 +2282,7 @@ static void drawGoods()
 		if( chipEnd - w < x + titleWidth + 12.0f )
 			break;
 		const IRegion2D area = toScreen( chipEnd - w, 278, w, 28 );
-		const Bool hot = addHit( area, ACT_FILTER, kind, TRUE );
+		const Bool hot = addHit( area, MKT_FILTER, kind, TRUE );
 		drawText( label, chipEnd - w, 278, w, 28, 14.5f, kind == s_filter, kind == s_filter || hot ? BRIGHT : DIM, ALIGN_MIDDLE );
 		if( kind == s_filter )
 			fill( chipEnd - w, 306, w, 2, s_accent );
@@ -2314,7 +2314,7 @@ static void drawGoods()
 		const UnicodeString label = mine ? getText( TEXT_TAKE_BACK ) : fillText( TEXT_TAKE, formatMoney( order.price ) );
 		const Real bw = buttonWidth( label, 15.0f, FALSE, 112.0f );
 		drawButton( x + width - bw, y + 22, bw, 38, label, UnicodeString::TheEmptyString, LOOK_PLAIN,
-			s_canOrder && (mine || s_cash >= order.price), ACT_BUY_GOODS, order.id );
+			s_canOrder && (mine || s_cash >= order.price), MKT_BUY_GOODS, order.id );
 
 		const Real tw = width - 110.0f - bw - 12.0f;
 		drawText( fitText( getThingName( order.thing ), 16.5f, TRUE, tw ), x + 110, y + 12, tw, 26, 16.5f, TRUE, BRIGHT );
@@ -2356,7 +2356,7 @@ static void drawRequests()
 		const UnicodeString label = getText( mine ? TEXT_TAKE_BACK : TEXT_DELIVER );
 		const Real bw = buttonWidth( label, 15.0f, FALSE, 70.0f );
 		drawButton( x + width - bw, y + 11, bw, 36, label, UnicodeString::TheEmptyString, LOOK_PLAIN,
-			s_canOrder && (mine || findDeliverable( request.kind ) != nullptr), ACT_FILL_REQUEST, request.id );
+			s_canOrder && (mine || findDeliverable( request.kind ) != nullptr), MKT_FILL_REQUEST, request.id );
 
 		const Real tw = width - bw - 12.0f;
 		drawSquareDot( x, y + 15, 9.0f, mine ? s_accent : getPlayerColor( request.playerIndex ) );
@@ -2369,7 +2369,7 @@ static void drawRequests()
 	// own sale or request
 	lineAcross( x, 420, width, LINE );
 	const MarketText modes[2] = { TEXT_I_SELL, TEXT_I_REQUEST };
-	drawChoice( x, 432, width, 38, modes, 2, s_armsSelling ? 0 : 1, ACT_ARMS_MODE );
+	drawChoice( x, 432, width, 38, modes, 2, s_armsSelling ? 0 : 1, MKT_ARMS_MODE );
 
 	if( s_armsSelling )
 	{
@@ -2397,7 +2397,7 @@ static void drawRequests()
 			const RebornStockItem &item = s_stock[index];
 			const Real px = x + i * (pickWidth + 7.0f);
 			const IRegion2D area = toScreen( px, 482, pickWidth, 88 );
-			const Bool hot = addHit( area, ACT_PICK, index, item.count > 0 );
+			const Bool hot = addHit( area, MKT_PICK, index, item.count > 0 );
 			const Bool picked = index == chosen;
 			roundPixels( area, 5.0f, picked ? fade( s_accent, 0.17f ) : (Color)0xB30A0E13, picked || hot ? s_accent : LINE2 );
 			const IRegion2D picture = toScreen( px + 1, 483, pickWidth - 2, 46 );
@@ -2409,12 +2409,12 @@ static void drawRequests()
 		drawText( getText( TEXT_PRICE ), x, 580, width, 34, 13.5f, FALSE, DIM );
 		if( s_stockCount > 4 )
 			drawScrollArrows( x, 586, width - 160, LIST_STOCK );
-		drawStepper( x + width - 150, 580, 150, formatNumber( s_armsPrice ), ACT_ARMS_PRICE );
+		drawStepper( x + width - 150, 580, 150, formatNumber( s_armsPrice ), MKT_ARMS_PRICE );
 
 		const RebornStockItem *item = chosen >= 0 ? &s_stock[chosen] : nullptr;
 		const Bool hasHauler = item && s_view.haulersFree[item->hauler] > 0;
 		drawButton( x, 626, width, 40, getText( item && !hasHauler ? TEXT_NO_TRANSPORTER : TEXT_PUT_UP ), UnicodeString::TheEmptyString, LOOK_GO,
-			s_canOrder && item && item->count > 0 && hasHauler, ACT_PUT_UP, 0 );
+			s_canOrder && item && item->count > 0 && hasHauler, MKT_PUT_UP, 0 );
 	}
 	else
 	{
@@ -2424,15 +2424,15 @@ static void drawRequests()
 			const Real kx = x + (i % 3) * (kindWidth + 7.0f);
 			const Real ky = 482.0f + (i / 3) * 43.0f;
 			const IRegion2D area = toScreen( kx, ky, kindWidth, 36 );
-			const Bool hot = addHit( area, ACT_KIND, i, TRUE );
+			const Bool hot = addHit( area, MKT_KIND, i, TRUE );
 			const Bool picked = i == s_requestKind;
 			roundPixels( area, 5.0f, picked ? fade( s_accent, 0.17f ) : (Color)0xB30A0E13, picked || hot ? s_accent : LINE2 );
 			drawText( fitText( getText( getKindText( i ) ), 14.0f, picked, kindWidth - 6 ), kx, ky, kindWidth, 36, 14.0f, picked, BRIGHT, ALIGN_MIDDLE );
 		}
 		drawText( getText( TEXT_HIGHEST_PRICE ), x, 580, width, 34, 13.5f, FALSE, DIM );
-		drawStepper( x + width - 150, 580, 150, formatNumber( s_requestPrice ), ACT_ARMS_PRICE );
+		drawStepper( x + width - 150, 580, 150, formatNumber( s_requestPrice ), MKT_ARMS_PRICE );
 		drawButton( x, 626, width, 40, getText( TEXT_PLACE_REQUEST ), UnicodeString::TheEmptyString, LOOK_GO,
-			s_canOrder && s_cash >= s_requestPrice, ACT_PLACE_REQUEST, 0 );
+			s_canOrder && s_cash >= s_requestPrice, MKT_PLACE_REQUEST, 0 );
 	}
 }
 
@@ -2585,7 +2585,7 @@ static void drawAuction()
 		{
 			const Int amount = auction.minimumBid + raises[bid];
 			drawButton( tx + bid * (bw + 9.0f), 284, bw, 58, getText( TEXT_BID ), formatMoney( amount ), bid == 0 ? LOOK_GO : LOOK_PLAIN,
-				s_canOrder && !meTop && !blocked && s_cash >= amount, ACT_BID, amount );
+				s_canOrder && !meTop && !blocked && s_cash >= amount, MKT_BID, amount );
 		}
 	}
 	else
@@ -3015,7 +3015,7 @@ static void drawStrip( GameWindow *window, WinInstanceData *instData )
 	if( s_stripHitCount < (Int)ARRAY_SIZE( s_stripHits ) )
 	{
 		s_stripHits[s_stripHitCount].area = toScreen( 0, 0, s_strip.width, STRIP_HEIGHT );
-		s_stripHits[s_stripHitCount].action = ACT_OPEN;
+		s_stripHits[s_stripHitCount].action = MKT_OPEN;
 		s_stripHits[s_stripHitCount].value = 0;
 		++s_stripHitCount;
 	}
@@ -3163,27 +3163,27 @@ static void runAction( Int action, Int value )
 
 	switch( action )
 	{
-		case ACT_CLOSE: s_isOpen = FALSE; break;
-		case ACT_TAB: s_tab = (MarketTab)value; break;
-		case ACT_LANGUAGE: setPersian( !s_persian ); break;
-		case ACT_WEATHER: SetDayLookOn( !IsDayLookOn() ); break;
-		case ACT_OPEN: ToggleMarketWindow(); break;
-		case ACT_FILTER: s_filter = value; s_lists[LIST_GOODS].first = 0; break;
-		case ACT_OIL_MODE:
+		case MKT_CLOSE: s_isOpen = FALSE; break;
+		case MKT_TAB: s_tab = (MarketTab)value; break;
+		case MKT_LANGUAGE: setPersian( !s_persian ); break;
+		case MKT_WEATHER: SetDayLookOn( !IsDayLookOn() ); break;
+		case MKT_OPEN: ToggleMarketWindow(); break;
+		case MKT_FILTER: s_filter = value; s_lists[LIST_GOODS].first = 0; break;
+		case MKT_OIL_MODE:
 			s_oilSelling = value == 0;
 			s_oilAmount = std::min( 400, getOilAmountMaximum() );
 			break;
-		case ACT_ARMS_MODE: s_armsSelling = value == 0; break;
-		case ACT_KIND: s_requestKind = value; break;
-		case ACT_SCROLL: scrollList( value / 2, value % 2 ? s_lists[value / 2].visible : -s_lists[value / 2].visible ); break;
-		case ACT_OIL_PRICE: s_oilCents = std::max( (Int)OIL_PRICE_STEP, std::min( getOilCents() + value * OIL_PRICE_STEP, 100000 ) ); break;
-		case ACT_ARMS_PRICE:
+		case MKT_ARMS_MODE: s_armsSelling = value == 0; break;
+		case MKT_KIND: s_requestKind = value; break;
+		case MKT_SCROLL: scrollList( value / 2, value % 2 ? s_lists[value / 2].visible : -s_lists[value / 2].visible ); break;
+		case MKT_OIL_PRICE: s_oilCents = std::max( (Int)OIL_PRICE_STEP, std::min( getOilCents() + value * OIL_PRICE_STEP, 100000 ) ); break;
+		case MKT_ARMS_PRICE:
 			if( s_armsSelling )
 				s_armsPrice = std::max( (Int)ARMS_PRICE_STEP, s_armsPrice + value * ARMS_PRICE_STEP );
 			else
 				s_requestPrice = std::max( (Int)ARMS_PRICE_STEP, s_requestPrice + value * ARMS_PRICE_STEP );
 			break;
-		case ACT_PICK:
+		case MKT_PICK:
 			if( value >= 0 && value < s_stockCount )
 			{
 				s_pick = s_stock[value].thing;
@@ -3192,22 +3192,22 @@ static void runAction( Int action, Int value )
 			break;
 
 		// orders
-		case ACT_LOT:
+		case MKT_LOT:
 			if( order && s_view.oilEmbargoBy < 0 && value * 100 <= s_view.quotaLeft )
 				RebornSendBuyOil( value * 100 );
 			break;
-		case ACT_AUTO_BUY: if( order ) RebornSendAutoBuy( !s_view.autoBuy ); break;
-		case ACT_TAKE_OIL_ORDER: if( order ) RebornSendTakeOilOrder( value ); break;
-		case ACT_SELL_TO_GAME: if( order && s_oilAmount > 0 ) RebornSendSellOil( s_oilAmount ); break;
-		case ACT_OFFER_OIL: if( order && s_oilAmount > 0 ) RebornSendOilOrder( FALSE, s_oilAmount, getOilCents() ); break;
-		case ACT_WANT_OIL: if( order && s_oilAmount > 0 ) RebornSendOilOrder( TRUE, s_oilAmount, getOilCents() ); break;
-		case ACT_EMBARGO: if( order ) RebornSendEmbargo( value == 1, !RebornIsEmbargoOn( me, value == 1 ) ); break;
-		case ACT_BID: if( order ) RebornSendBid( value ); break;
-		case ACT_BUY_GOODS: if( order ) RebornSendBuyGoods( value ); break;
-		case ACT_BUY_REGULATED: if( order ) RebornSendBuyRegulatedGoods(); break;
-		case ACT_PUT_UP: if( order && s_pick ) RebornSendSellGoods( s_pick, s_armsPrice ); break;
-		case ACT_PLACE_REQUEST: if( order ) RebornSendRequest( (RebornGoodsKind)s_requestKind, s_requestPrice ); break;
-		case ACT_FILL_REQUEST:
+		case MKT_AUTO_BUY: if( order ) RebornSendAutoBuy( !s_view.autoBuy ); break;
+		case MKT_TAKE_OIL_ORDER: if( order ) RebornSendTakeOilOrder( value ); break;
+		case MKT_SELL_TO_GAME: if( order && s_oilAmount > 0 ) RebornSendSellOil( s_oilAmount ); break;
+		case MKT_OFFER_OIL: if( order && s_oilAmount > 0 ) RebornSendOilOrder( FALSE, s_oilAmount, getOilCents() ); break;
+		case MKT_WANT_OIL: if( order && s_oilAmount > 0 ) RebornSendOilOrder( TRUE, s_oilAmount, getOilCents() ); break;
+		case MKT_EMBARGO: if( order ) RebornSendEmbargo( value == 1, !RebornIsEmbargoOn( me, value == 1 ) ); break;
+		case MKT_BID: if( order ) RebornSendBid( value ); break;
+		case MKT_BUY_GOODS: if( order ) RebornSendBuyGoods( value ); break;
+		case MKT_BUY_REGULATED: if( order ) RebornSendBuyRegulatedGoods(); break;
+		case MKT_PUT_UP: if( order && s_pick ) RebornSendSellGoods( s_pick, s_armsPrice ); break;
+		case MKT_PLACE_REQUEST: if( order ) RebornSendRequest( (RebornGoodsKind)s_requestKind, s_requestPrice ); break;
+		case MKT_FILL_REQUEST:
 			if( order )
 			{
 				const RebornRequest *requests = nullptr;
@@ -3248,7 +3248,7 @@ static WindowMsgHandledType onInput( GameWindow *window, UnsignedInt msg, Window
 			{
 				s_pressAction = hit->action;
 				s_pressValue = hit->value;
-				if( hit->action == ACT_SLIDER )
+				if( hit->action == MKT_SLIDER )
 					setSlider( x );
 			}
 			else if( !strip )
@@ -3268,10 +3268,10 @@ static WindowMsgHandledType onInput( GameWindow *window, UnsignedInt msg, Window
 		case GWM_LEFT_UP:
 		{
 			const Int action = s_pressAction, value = s_pressValue;
-			s_pressAction = ACT_NONE;
+			s_pressAction = MKT_NONE;
 			s_isMoving = FALSE;
 			const Hit *hit = findHit( hits, hitCount, x, y );
-			if( action != ACT_NONE && action != ACT_SLIDER && hit && hit->action == action && hit->value == value && s_pressInStrip == strip )
+			if( action != MKT_NONE && action != MKT_SLIDER && hit && hit->action == action && hit->value == value && s_pressInStrip == strip )
 			{
 				playClick();
 				runAction( action, value );
@@ -3413,16 +3413,16 @@ static void updateMarket()
 	s_moveX = std::max( -baseX, std::min( s_moveX, screenW - width - baseX ) );
 	s_moveY = std::max( -baseY, std::min( s_moveY, screenH - height - baseY ) );
 
-	if( s_pressAction == ACT_SLIDER && !s_pressInStrip )
+	if( s_pressAction == MKT_SLIDER && !s_pressInStrip )
 	{
 		if( window == nullptr || TheWindowManager->winGetGrabWindow() != window )
-			s_pressAction = ACT_NONE;
+			s_pressAction = MKT_NONE;
 		else
 			setSlider( TheMouse->getMouseStatus()->pos.x );
 	}
-	else if( s_pressAction != ACT_NONE && TheWindowManager->winGetGrabWindow() == nullptr )
+	else if( s_pressAction != MKT_NONE && TheWindowManager->winGetGrabWindow() == nullptr )
 	{
-		s_pressAction = ACT_NONE;
+		s_pressAction = MKT_NONE;
 	}
 
 	if( window == nullptr )
@@ -3453,7 +3453,7 @@ void UpdateMarketWindow()
 	{
 		hideWindow( TRUE );
 		hideWindow( FALSE );
-		s_pressAction = ACT_NONE;
+		s_pressAction = MKT_NONE;
 		s_isMoving = FALSE;
 		return;
 	}
@@ -3467,7 +3467,7 @@ void ToggleMarketWindow()
 	if( !isAvailable() || !readView() )
 		return;
 	s_isOpen = !s_isOpen;
-	s_pressAction = ACT_NONE;
+	s_pressAction = MKT_NONE;
 	s_isMoving = FALSE;
 }
 
@@ -3477,7 +3477,7 @@ Bool CloseMarketWindow()
 	if( !s_isOpen || window == nullptr || window->winIsHidden() )
 		return FALSE;
 	s_isOpen = FALSE;
-	s_pressAction = ACT_NONE;
+	s_pressAction = MKT_NONE;
 	s_isMoving = FALSE;
 	return TRUE;
 }
@@ -3485,7 +3485,7 @@ Bool CloseMarketWindow()
 void FreeMarketWindow()
 {
 	s_isOpen = FALSE;
-	s_pressAction = ACT_NONE;
+	s_pressAction = MKT_NONE;
 	s_isMoving = FALSE;
 	s_pick = nullptr;
 	s_lastQuota = -1;
