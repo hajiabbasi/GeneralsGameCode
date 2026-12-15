@@ -55,6 +55,9 @@
 #include "GameLogic/GameLogic.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/Module/ProductionUpdate.h"
+#if RTS_ZEROHOUR
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 
 
 
@@ -770,6 +773,16 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 			TheMessageStream->appendMessage( GameMessage::MSG_TOGGLE_OVERCHARGE );
 			break;
 
+		}
+
+		// ------------------------------------------------------------------------------------------------
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 The selected soldiers switch ambush mode
+		case GUI_COMMAND_REBORN_AMBUSH:
+		{
+#if RTS_ZEROHOUR
+			RebornSendOrder( REBORN_ORDER_AMBUSH, 0, 0, 0 );
+#endif
+			break;
 		}
 
 #ifdef ALLOW_SURRENDER

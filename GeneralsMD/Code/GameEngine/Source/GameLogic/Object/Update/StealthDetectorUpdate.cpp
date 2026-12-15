@@ -45,6 +45,7 @@
 #include "GameLogic/Damage.h"
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameLogic/Module/ContainModule.h"
 #include "GameLogic/Module/StealthUpdate.h"
 #include "GameLogic/Module/StealthDetectorUpdate.h"
@@ -208,6 +209,10 @@ UpdateSleepTime StealthDetectorUpdate::update()
 	for (Object *them = iter->first(); them; them = iter->next())
 	{
 		if ( them->isEffectivelyDead() )
+			continue;
+
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 Some buildings of the new sides only a scan shows
+		if ( !RebornCanDetect( self, them ) )
 			continue;
 
 		StealthUpdate* stealth = them->getStealth();

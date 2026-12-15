@@ -56,6 +56,9 @@
 #include "GameLogic/Object.h"
 #include "GameLogic/ObjectCreationList.h"
 #include "GameLogic/ObjectIter.h"
+#if RTS_ZEROHOUR
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 //#include "GameLogic/PartitionManager.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/BodyModule.h"
@@ -529,6 +532,21 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		case GameMessage::MSG_GIVE_CASH_TO_ALLY:
 		{
 			giveCashToAlly(msgPlayer, msg);
+			break;
+		}
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 An order for the economy of the new sides. The economy checks everything again.
+		case GameMessage::MSG_REBORN_ORDER:
+		{
+#if RTS_ZEROHOUR
+			if (msg->getArgumentCount() == 4)
+			{
+				const VecObjectID *selection = nullptr;
+				if (currentlySelectedGroup)
+					selection = &currentlySelectedGroup->getAllIDs();
+				RebornHandleOrder( msgPlayer, msg->getArgument( 0 )->integer, msg->getArgument( 1 )->integer,
+					msg->getArgument( 2 )->integer, msg->getArgument( 3 )->integer, selection );
+			}
+#endif
 			break;
 		}
 		case GameMessage::MSG_DO_WEAPON_AT_LOCATION:

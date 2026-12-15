@@ -83,6 +83,9 @@ static Xfer *s_xfer = nullptr;
 	* block make a new entry in this table and add an appropriate parsing function */
 //-------------------------------------------------------------------------------------------------
 extern void parseReallyLowMHz( INI* ini);		// yeah, so sue me (srj)
+#if RTS_ZEROHOUR
+extern void parseRebornEconomyBlock( INI* ini );	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 struct BlockParse
 {
 	const char *token;
@@ -136,6 +139,9 @@ static const BlockParse theTypeTable[] =
 	{ "PlayerTemplate",                 INI::parsePlayerTemplateDefinition },
 	{ "Rank",                           INI::parseRankDefinition },
 	{ "ReallyLowMHz",                   parseReallyLowMHz },
+#if RTS_ZEROHOUR
+	{ "RebornEconomy",                  parseRebornEconomyBlock },	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 	{ "Road",                           INI::parseTerrainRoadDefinition },
 	{ "Science",                        INI::parseScienceDefinition },
 	{ "ScriptAction",                   ScriptEngine::parseScriptAction },

@@ -629,13 +629,14 @@ UnsignedInt GetLanProgramCRC()
 	if (result != 0)
 		return result;
 
-	static const char rules[] = "GeneralsReborn 1";	// count up when the rules change but the files do not
+	static const char rules[] = "GeneralsReborn 2";	// count up when the rules change but the files do not (2: economy of the new sides, hajiabbasi 15/12/2026)
 	static const char *const files[] =
 	{
 		"Data\\Scripts\\SkirmishScripts.scb",
 		"Data\\Scripts\\MultiplayerScripts.scb",
 		"Data\\INI\\Default\\AIData.ini",
 		"Data\\INI\\AIData.ini",
+		"Data\\INI\\RebornEconomy.ini",	// GeneralsReborn @feature hajiabbasi 15/12/2026
 	};
 
 	CRC crc;

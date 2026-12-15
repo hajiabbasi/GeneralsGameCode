@@ -35,6 +35,9 @@
 #include "GameClient/TerrainVisual.h" // for TERRAIN_LOD_MIN definition
 #include "GameClient/GameText.h"
 #include "GameNetwork/NetworkDefs.h"
+#if RTS_ZEROHOUR
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 
 
 
@@ -772,6 +775,29 @@ Int parseLoadSave(char *args[], int num)
 	return 1;
 }
 
+#if RTS_ZEROHOUR
+// GeneralsReborn @feature hajiabbasi 15/12/2026 Tests of the economy of the new sides: a log file and a script of orders
+Int parseRebornLog(char *args[], int num)
+{
+	if (num > 1)
+	{
+		RebornSetLogFile(args[1]);
+		return 2;
+	}
+	return 1;
+}
+
+Int parseRebornTest(char *args[], int num)
+{
+	if (num > 1)
+	{
+		RebornSetTestFile(args[1]);
+		return 2;
+	}
+	return 1;
+}
+#endif
+
 Int parseLoadReplay(char *args[], int num)
 {
 	if (num > 1)
@@ -1261,6 +1287,12 @@ static CommandLineParam paramsForEngineInit[] =
 
 	// TheSuperHackers @feature xezon 03/08/2025 Force full viewport for 'Control Bar Pro' Addons like GenTool did it.
 	{ "-forcefullviewport", parseFullViewport },
+
+#if RTS_ZEROHOUR
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 -rebornLog <file> writes the economy of the new sides, -rebornTest <file> gives it orders
+	{ "-rebornLog", parseRebornLog },
+	{ "-rebornTest", parseRebornTest },
+#endif
 
 #if defined(RTS_DEBUG)
 	{ "-noaudio", parseNoAudio },

@@ -193,7 +193,7 @@ class GameTextManager : public GameTextInterface
 		Bool						getStringCount( const Char *filename, Int& textCount );
 		Bool						getCSFInfo ( const Char *filename );
 		Bool						parseCSF(  const Char *filename );
-		Bool						parseStringFile( const char *filename );
+		Bool						parseStringFile( const char *filename, Int *count = nullptr );	///< GeneralsReborn: count = entries before, then after
 		Bool						parseMapStringFile( const char *filename );
 		Bool						readLine( char *buffer, Int max, File *file );
 		Char						readChar( File *file );
@@ -306,9 +306,22 @@ void GameTextManager::init()
 	}
 #endif
 
+#if RTS_ZEROHOUR
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 A mod adds labels in Data\RebornText\*.str, read after the main file
+	FilenameList rebornFiles;
+#endif
 	if ( m_useStringFile && getStringCount( g_strFile, m_textCount ) )
 	{
 		format = STRING_FILE;
+#if RTS_ZEROHOUR
+		TheFileSystem->getFileListInDirectory( "Data\\RebornText\\", "*.str", rebornFiles, FALSE );
+		for ( FilenameList::const_iterator it = rebornFiles.begin(); it != rebornFiles.end(); ++it )
+		{
+			Int extra = 0;
+			if ( getStringCount( it->str(), extra ) )
+				m_textCount += extra;
+		}
+#endif
 	}
 	else if ( getCSFInfo ( csfFile.str() ) )
 	{
@@ -336,11 +349,23 @@ void GameTextManager::init()
 
 	if ( format == STRING_FILE )
 	{
+#if RTS_ZEROHOUR
+		Int count = 0;
+		if( parseStringFile( g_strFile, &count ) == FALSE )
+		{
+			deinit();
+			return;
+		}
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 a broken extra file only loses its own labels
+		for ( FilenameList::const_iterator it = rebornFiles.begin(); it != rebornFiles.end(); ++it )
+			parseStringFile( it->str(), &count );
+#else
 		if( parseStringFile( g_strFile ) == FALSE )
 		{
 			deinit();
 			return;
 		}
+#endif
 	}
 	else
 	{
@@ -1006,9 +1031,11 @@ quit:
 // GameTextManager::parseStringFile
 //============================================================================
 
-Bool GameTextManager::parseStringFile( const char *filename )
+Bool GameTextManager::parseStringFile( const char *filename, Int *count )
 {
-	Int listCount = 0;
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Later files go on after the earlier ones and may replace their texts
+	Int listCount = count ? *count : 0;
+	const Int firstOwn = listCount;
 	Bool ok = TRUE;
 
 	File *file = TheFileSystem->openFile(filename, File::READ | File::TEXT);
@@ -1033,15 +1060,19 @@ Bool GameTextManager::parseStringFile( const char *filename )
 
 		// make sure label is unique
 
+		Int slot = listCount;
 		for ( Int i = 0; i < listCount; i++ )
 		{
 			if ( stricmp ( m_stringInfo[i].label.str(), m_buffer ) == 0)
 			{
-				DEBUG_CRASH ( ("String label '%s' multiply defined!", m_buffer ));
+				if ( i < firstOwn )
+					slot = i;	// GeneralsReborn: the label of an earlier file gets the new text
+				else
+					DEBUG_CRASH ( ("String label '%s' multiply defined!", m_buffer ));
 			}
 		}
 
-		m_stringInfo[listCount].label = m_buffer;
+		m_stringInfo[slot].label = m_buffer;
 		len = strlen ( m_buffer );
 
 
@@ -1073,7 +1104,7 @@ Bool GameTextManager::parseStringFile( const char *filename )
 				if ( readString )
 				{
 					// only one string per label allows
-						DEBUG_CRASH ( ("String label '%s' has more than one string defined!", m_stringInfo[listCount].label.str()));
+						DEBUG_CRASH ( ("String label '%s' has more than one string defined!", m_stringInfo[slot].label.str()));
 				}
 				else
 				{
@@ -1081,8 +1112,8 @@ Bool GameTextManager::parseStringFile( const char *filename )
 					translateCopy( m_tbuffer, m_buffer2 );
 					stripSpaces ( m_tbuffer );
 
-					m_stringInfo[listCount].text = m_tbuffer ;
-					m_stringInfo[listCount].speech = m_buffer3;
+					m_stringInfo[slot].text = m_tbuffer ;
+					m_stringInfo[slot].speech = m_buffer3;
 					readString = TRUE;
 				}
 			}
@@ -1092,13 +1123,17 @@ Bool GameTextManager::parseStringFile( const char *filename )
 			}
 		}
 
-		listCount++;
+		if ( slot == listCount )
+			listCount++;
 	}
 
 quit:
 
 	file->close();
 	file = nullptr;
+
+	if ( count )
+		*count = listCount;
 
 	return ok;
 }
