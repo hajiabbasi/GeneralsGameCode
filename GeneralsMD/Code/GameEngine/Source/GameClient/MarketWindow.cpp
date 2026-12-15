@@ -719,7 +719,8 @@ static Real textWidth( const UnicodeString &text, Real size, Bool bold )
 	if( text.isEmpty() )
 		return 0.0f;
 	Int width, height;
-	TheDisplay->getSmoothTextSize( text, getFont( size, bold, s_persian, hasPersianLetters( text ) ), &width, &height );
+	const Bool persianLetters = hasPersianLetters( text );
+	TheDisplay->getSmoothTextSize( text, getFont( size, bold, s_persian && persianLetters, persianLetters ), &width, &height );
 	return width / s_canvas.scale;
 }
 
@@ -759,7 +760,9 @@ static Real drawText( const UnicodeString &text, Real x, Real y, Real width, Rea
 	if( text.isEmpty() || (color & 0xFF000000) == 0 )
 		return 0.0f;
 
-	const Display::SmoothFont font = getFont( size, bold, s_persian && !leftToRight, hasPersianLetters( text ) );
+	// a name only in Latin letters reads from left to right, so that its three dots stay at its end
+	const Bool persianLetters = hasPersianLetters( text );
+	const Display::SmoothFont font = getFont( size, bold, s_persian && !leftToRight && persianLetters, persianLetters );
 	Int textW, textH;
 	TheDisplay->getSmoothTextSize( text, font, &textW, &textH );
 
@@ -2571,7 +2574,11 @@ static void drawAuction()
 	{
 		const IRegion2D area = toScreen( x + 1, 97, 140, 262 );
 		fillPixels( area, (Color)0xFF15191E );
-		drawPicturePixels( findImage( "MarketCan" ), area, (Color)0xFFFFFFFF );
+		const Image *can = findImage( "MarketCan" );
+		if( can != nullptr )
+			drawPicturePixels( can, area, (Color)0xFFFFFFFF );
+		else
+			drawCan( toScreen( x + 39, 140, 64, 176 ), 0.85f );	// without the picture: a drawn can like the ones in the store
 	}
 	const Real tx = x + 160.0f, tw = width - 180.0f;
 	const Bool canEmbargo = s_view.canEmbargoUranium || RebornIsEmbargoOn( me, TRUE );
