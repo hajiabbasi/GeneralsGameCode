@@ -218,3 +218,14 @@ enum RebornSystem
 };
 
 Bool RebornIsSystemOn( Int system );	///< the economy is active in this match and this system is switched on
+// GeneralsReborn @feature hajiabbasi 15/12/2026 parts of the interface that the INI block switches off. They change no rule, so they
+// do not count as systems: keys MarketWindowEnabled and StatusStripEnabled (missing key = Yes).
+enum RebornUiPart
+{
+	REBORN_UI_MARKET_WINDOW,		///< the market window, its key and its button in the strip
+	REBORN_UI_STATUS_STRIP,			///< the line of barrels, power, uranium and day at the top of the screen
+
+	REBORN_UI_PART_COUNT
+};
+
+Bool RebornIsUiPartOn( Int part );	///< the economy is active in this match and this part is switched on

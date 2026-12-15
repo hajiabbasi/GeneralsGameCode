@@ -1426,6 +1426,30 @@ static void setList( Int list, Int count, Int visible, Real x, Real y, Real widt
 // WHAT THE WINDOW SHOWS
 //-------------------------------------------------------------------------------------------------
 
+/** a tab is there when its systems are switched on in the INI block */
+static Bool isTabOn( Int tab )
+{
+	switch( tab )
+	{
+		case TAB_OIL: return s_view.role != REBORN_ROLE_NONE && (RebornIsSystemOn( REBORN_SYSTEM_OIL ) || RebornIsSystemOn( REBORN_SYSTEM_OIL_MARKET ));
+		case TAB_ARMS: return RebornIsSystemOn( REBORN_SYSTEM_ARMS_MARKET );
+		case TAB_URANIUM: return RebornIsSystemOn( REBORN_SYSTEM_URANIUM );
+	}
+	return FALSE;
+}
+
+static Bool isMarketOn()
+{
+	if( !RebornIsUiPartOn( REBORN_UI_MARKET_WINDOW ) )
+		return FALSE;
+	for( Int tab = 0; tab < TAB_COUNT; ++tab )
+	{
+		if( isTabOn( tab ) )
+			return TRUE;
+	}
+	return FALSE;
+}
+
 static Bool isAvailable()
 {
 	if( !TheGameLogic || !TheGameLogic->isInGame() || TheGameLogic->isInShellGame() || TheGameLogic->isLoadingMap() )
@@ -1449,8 +1473,17 @@ static Bool readView()
 	s_accent = getAccent( s_view.role );
 	s_stockCount = RebornGetStock( s_player->getPlayerIndex(), s_stock, STOCK_MAX );
 
-	if( s_view.role == REBORN_ROLE_NONE && s_tab == TAB_OIL )
-		s_tab = TAB_ARMS;
+	if( !isTabOn( s_tab ) )	// GeneralsReborn @feature hajiabbasi 15/12/2026 first tab that the INI block leaves on
+	{
+		for( Int tab = 0; tab < TAB_COUNT; ++tab )
+		{
+			if( isTabOn( tab ) )
+			{
+				s_tab = (MarketTab)tab;
+				break;
+			}
+		}
+	}
 
 	// a note when the barrels that were ordered have come
 	const Int day = RebornDay();
@@ -1584,7 +1617,7 @@ static void drawHeader()
 	for( tab = 0; tab < TAB_COUNT; ++tab )
 	{
 		widths[tab] = 0.0f;
-		if( tab == TAB_OIL && s_view.role == REBORN_ROLE_NONE )
+		if( !isTabOn( tab ) )
 			continue;
 		widths[tab] = textWidth( getText( tabNames[tab] ), 16.0f, TRUE ) + 40.0f;
 		navWidth += widths[tab] + 4.0f;
@@ -1620,12 +1653,17 @@ static void drawHeader()
 	end -= 44.0f;
 	drawButton( end - 36, 21, 36, 36, UnicodeString( s_persian ? L"EN" : L"\x0641\x0627" ), UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_LANGUAGE, 0, 14.0f );
 	end -= 44.0f;
-	drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_WEATHER, 0 );
-	const IRegion2D weather = toScreen( end - 36, 21, 36, 36 );
-	drawWeatherIcon( weather, IsDayLookOn() );
-	const Bool weatherHint = isMouseIn( weather );
+	Bool weatherHint = FALSE;
 	const Real weatherMiddle = end - 18.0f;
-	end -= 58.0f;
+	if( RebornIsSystemOn( REBORN_SYSTEM_DAY_NIGHT ) )	// GeneralsReborn @feature hajiabbasi 15/12/2026 no switch when the INI has DayLook = No
+	{
+		drawButton( end - 36, 21, 36, 36, UnicodeString::TheEmptyString, UnicodeString::TheEmptyString, LOOK_PLAIN, TRUE, MKT_WEATHER, 0 );
+		const IRegion2D weather = toScreen( end - 36, 21, 36, 36 );
+		drawWeatherIcon( weather, IsDayLookOn() );
+		weatherHint = isMouseIn( weather );
+		end -= 44.0f;
+	}
+	end -= 14.0f;
 
 	MarketText labels[3];
 	UnicodeString values[3];
@@ -2832,14 +2870,16 @@ static void layoutStrip()
 {
 	s_strip.count = 0;
 	s_strip.width = 0.0f;
-	if( s_view.role != REBORN_ROLE_NONE )
+	if( s_view.role != REBORN_ROLE_NONE && RebornIsSystemOn( REBORN_SYSTEM_OIL ) )	// GeneralsReborn @feature hajiabbasi 15/12/2026 only what the INI block leaves on
 	{
 		s_strip.items[s_strip.count++] = ITEM_BARRELS;
 		s_strip.items[s_strip.count++] = ITEM_POWER;
 	}
-	s_strip.items[s_strip.count++] = ITEM_URANIUM;
+	if( RebornIsSystemOn( REBORN_SYSTEM_URANIUM ) )
+		s_strip.items[s_strip.count++] = ITEM_URANIUM;
 	s_strip.items[s_strip.count++] = ITEM_DAY;
-	s_strip.items[s_strip.count++] = ITEM_MARKET;
+	if( isMarketOn() )
+		s_strip.items[s_strip.count++] = ITEM_MARKET;
 
 	for( Int i = 0; i < s_strip.count; ++i )
 	{
@@ -2879,16 +2919,17 @@ static void drawStripWarnings( Real top )
 	Color colors[4];
 	Bool blinks[4];
 	Int count = 0;
+	const Bool oilOn = RebornIsSystemOn( REBORN_SYSTEM_OIL );	// GeneralsReborn @feature hajiabbasi 15/12/2026 only for systems that are on
 
-	if( isOilOut() )
+	if( oilOn && isOilOut() )
 	{
 		lines[count] = getText( TEXT_OIL_OUT ); colors[count] = BAD; blinks[count++] = TRUE;
 	}
-	else if( s_view.role != REBORN_ROLE_NONE && s_view.plantsDry > 0 )
+	else if( oilOn && s_view.role != REBORN_ROLE_NONE && s_view.plantsDry > 0 )
 	{
 		lines[count] = fillText( TEXT_OIL_SOME_OUT, formatNumber( s_view.plantsDry ) ); colors[count] = BAD; blinks[count++] = FALSE;
 	}
-	if( s_view.silosStopped > 0 )
+	if( RebornIsSystemOn( REBORN_SYSTEM_URANIUM ) && s_view.silosStopped > 0 )
 	{
 		lines[count] = getText( s_player->getEnergy()->hasSufficientPower() ? TEXT_BOMB_STOPPED : TEXT_BOMB_NO_POWER );
 		colors[count] = BAD; blinks[count++] = TRUE;
@@ -3360,6 +3401,12 @@ static void hideWindow( Bool strip )
 
 static void updateStrip()
 {
+	if( !RebornIsUiPartOn( REBORN_UI_STATUS_STRIP ) )	// GeneralsReborn @feature hajiabbasi 15/12/2026 INI StatusStripEnabled = No
+	{
+		hideWindow( TRUE );
+		return;
+	}
+
 	const Real screenH = (Real)TheDisplay->getHeight();
 	s_strip.scale = std::max( 0.78f, std::min( 1.6f, screenH / 1080.0f ) );
 	s_canvas.scale = s_strip.scale;
@@ -3382,6 +3429,8 @@ static void updateStrip()
 
 static void updateMarket()
 {
+	if( !isMarketOn() )	// GeneralsReborn @feature hajiabbasi 15/12/2026 INI MarketWindowEnabled = No, or no tab left
+		s_isOpen = FALSE;
 	GameWindow *window = findWindow( FALSE );
 	if( !s_isOpen )
 	{
@@ -3464,7 +3513,7 @@ void UpdateMarketWindow()
 
 void ToggleMarketWindow()
 {
-	if( !isAvailable() || !readView() )
+	if( !isAvailable() || !readView() || !isMarketOn() )
 		return;
 	s_isOpen = !s_isOpen;
 	s_pressAction = MKT_NONE;

@@ -306,7 +306,7 @@ static void drawRain( Real rain, Real seconds )
 //-------------------------------------------------------------------------------------------------
 void DrawDayLook()
 {
-	if( !RebornEconomyIsActive() || !IsDayLookOn() || !TheGameLogic->isInGame() || TheGameLogic->isInShellGame() || TheGameLogic->isLoadingMap() )
+	if( !RebornEconomyIsActive() || !RebornIsSystemOn( REBORN_SYSTEM_DAY_NIGHT ) || !IsDayLookOn() || !TheGameLogic->isInGame() || TheGameLogic->isInShellGame() || TheGameLogic->isLoadingMap() )
 	{
 		s_hasGround = FALSE;
 		return;

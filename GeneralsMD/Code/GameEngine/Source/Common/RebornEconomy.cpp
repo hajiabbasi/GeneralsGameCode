@@ -408,6 +408,7 @@ struct EconomyRules
 	EventRule events[EVENT_COUNT];
 
 	Bool enabled[REBORN_SYSTEM_COUNT];	///< the switches of the systems, see RebornSystem
+	Bool uiEnabled[REBORN_UI_PART_COUNT];	// GeneralsReborn @feature hajiabbasi 15/12/2026 see RebornUiPart
 };
 
 EconomyRules::EconomyRules() :
@@ -429,6 +430,8 @@ EconomyRules::EconomyRules() :
 {
 	for (Int i = 0; i < REBORN_SYSTEM_COUNT; ++i)
 		enabled[i] = TRUE;
+	for (Int part = 0; part < REBORN_UI_PART_COUNT; ++part)	// GeneralsReborn @feature hajiabbasi 15/12/2026
+		uiEnabled[part] = TRUE;
 
 	regulated.kind = REBORN_GOODS_AIRCRAFT;
 	regulated.hauler = REBORN_HAULER_PLANE;
@@ -654,6 +657,8 @@ void parseRebornEconomyBlock( INI *ini )
 		RULE( "HiddenEnabled",			INI::parseBool,		enabled[REBORN_SYSTEM_HIDDEN] ),
 		RULE( "SiloBlastEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_SILO_BLAST] ),
 		RULE( "UnitRulesEnabled",		INI::parseBool,		enabled[REBORN_SYSTEM_UNIT_RULES] ),
+		RULE( "MarketWindowEnabled",	INI::parseBool,		uiEnabled[REBORN_UI_MARKET_WINDOW] ),	// GeneralsReborn @feature hajiabbasi 15/12/2026
+		RULE( "StatusStripEnabled",	INI::parseBool,		uiEnabled[REBORN_UI_STATUS_STRIP] ),	// GeneralsReborn @feature hajiabbasi 15/12/2026
 		{ nullptr, nullptr, nullptr, 0 }
 	};
 
@@ -5226,4 +5231,11 @@ void RebornSetTestFile( const char *path )
 {
 	strncpy(s_testPath, path ? path : "", sizeof(s_testPath) - 1);
 	s_testPath[sizeof(s_testPath) - 1] = 0;
+}
+
+//-------------------------------------------------------------------------------------------------
+// GeneralsReborn @feature hajiabbasi 15/12/2026
+Bool RebornIsUiPartOn( Int part )
+{
+	return isActive() && part >= 0 && part < REBORN_UI_PART_COUNT && s_rules->uiEnabled[part];
 }
