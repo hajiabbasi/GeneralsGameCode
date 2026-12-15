@@ -26,3 +26,6 @@ the message about different versions (the retail check is off in Zero Hour build
   is multiplied with, and rain (snow on snowy maps) on some days; only drawn, never in the logic. `DayAndRain` in Options.ini.
 - **Smooth drawing** (`W3DDisplaySmooth.cpp`): shapes with soft edges and text that Windows draws as a whole line,
   so Persian letters join and mixed directions are right with any font. A mod can add fonts as `Data\Fonts\MarketFont1-4.ttf`.
+- **Switches** in the block `RebornEconomy`: `MarketWindowEnabled` and `StatusStripEnabled` (interface only, missing = Yes);
+  the day look follows `DayNightEnabled`. Tabs, strip items and warnings show only for systems that are on. Without the
+  block, or in a match without the two sides, nothing of this is drawn.
