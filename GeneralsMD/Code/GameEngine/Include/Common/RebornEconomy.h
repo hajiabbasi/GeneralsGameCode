@@ -195,3 +195,26 @@ void RebornSendRequest( RebornGoodsKind kind, Int price );
 void RebornSendFillRequest( Int id, const ThingTemplate *thing );	///< deliver what is wanted, or take back an own one (thing null)
 void RebornSendBid( Int amount );
 void RebornSendEmbargo( Bool uranium, Bool on );
+
+// ---- systems that the INI block switches on and off (added 15/12/2026 11:45) -------------------
+// Every system has a key "<Name>Enabled = Yes/No" in the block RebornEconomy (missing key = Yes). With all of them
+// off the economy is not active at all and the game behaves as without the block.
+enum RebornSystem
+{
+	REBORN_SYSTEM_OIL,					///< OilEnabled: stores, power plants that need oil, tankers, gift, complex, well
+	REBORN_SYSTEM_BITCOIN,			///< BitcoinEnabled: money of the DayIncome buildings
+	REBORN_SYSTEM_OIL_MARKET,		///< OilMarketEnabled: oil from and to the game, offers between players, shares, auto-buy
+	REBORN_SYSTEM_URANIUM,			///< UraniumEnabled: mines, silos that need uranium, the auction
+	REBORN_SYSTEM_ARMS_MARKET,	///< ArmsMarketEnabled: goods, requests, regulated aircraft, transport trucks
+	REBORN_SYSTEM_EMBARGO,			///< EmbargoEnabled: the maps' derricks give barrels to the new sides, embargoes
+	REBORN_SYSTEM_PEOPLE,				///< PeopleEnabled: people round the palace (off: every complex counts as fully staffed)
+	REBORN_SYSTEM_DAY_NIGHT,		///< DayNightEnabled: the look of the day (window only)
+	REBORN_SYSTEM_PALACE,				///< PalaceRuleEnabled: palace lost = defeated
+	REBORN_SYSTEM_HIDDEN,				///< HiddenEnabled: buildings that detectors do not find
+	REBORN_SYSTEM_SILO_BLAST,		///< SiloBlastEnabled: a destroyed nuke silo blows up its base
+	REBORN_SYSTEM_UNIT_RULES,		///< UnitRulesEnabled: ambush mode, leash of cheap drones, gather limit
+
+	REBORN_SYSTEM_COUNT
+};
+
+Bool RebornIsSystemOn( Int system );	///< the economy is active in this match and this system is switched on
