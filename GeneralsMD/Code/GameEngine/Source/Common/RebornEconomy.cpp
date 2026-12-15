@@ -1230,7 +1230,7 @@ void RebornEconomy::tell( Int index, EventType event, Int a, Int b, const Unicod
 	log("EVENT player=%d %s %d %d %s", index, info.name, a, b, shortName.str());
 
 	const Player *local = ThePlayerList->getLocalPlayer();
-	if (local == nullptr || (index != EVERYBODY && index != local->getPlayerIndex()))
+	if (local == nullptr || (index != EVERYBODY && index != local->getPlayerIndex()) || TheInGameUI == nullptr || TheGameText == nullptr)
 		return;
 
 	const EventRule &rule = s_rules->events[event];
@@ -1252,7 +1252,7 @@ void RebornEconomy::tell( Int index, EventType event, Int a, Int b, const Unicod
 	const RebornRole role = players[local->getPlayerIndex()].role;
 	const Int own = role == REBORN_ROLE_PRODUCER ? 1 : role == REBORN_ROLE_IMPORTER ? 2 : 0;
 	const AsciiString &soundName = rule.sounds[own].isNotEmpty() ? rule.sounds[own] : rule.sounds[0];
-	if (soundName.isNotEmpty())
+	if (soundName.isNotEmpty() && TheAudio != nullptr)
 	{
 		AudioEventRTS sound(soundName);
 		sound.setPlayerIndex(local->getPlayerIndex());
@@ -2020,7 +2020,7 @@ void RebornEconomy::updateDayIncome()
 			continue;
 
 		pay(owner, rule.money, MONEY_DAY_INCOME, FALSE);
-		if (obj->isLogicallyVisible())
+		if (obj->isLogicallyVisible() && TheInGameUI != nullptr && TheGameText != nullptr)
 		{
 			UnicodeString text;
 			text.format(TheGameText->fetch("GUI:AddCash"), rule.money);
