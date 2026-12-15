@@ -265,7 +265,7 @@ static Color getAccent( RebornRole role )
 	if( role == REBORN_ROLE_PRODUCER )
 		return (Color)0xFF6FB2EE;
 	if( role == REBORN_ROLE_IMPORTER )
-		return (Color)0xFFA3B565;
+		return (Color)0xFF5BB5A8;	// muted turquoise
 	return (Color)0xFF8FB0C4;
 }
 

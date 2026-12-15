@@ -794,7 +794,6 @@ set(GAMEENGINE_SRC
     Source/GameClient/DayLook.cpp
     Source/GameClient/MarketText.h
     Source/GameClient/MarketWindow.cpp
-    Source/GameClient/RebornEconomyStub.cpp	# STUB: delete this line and the file when reborn/commanders is merged
     Source/GameClient/InGameUI.cpp
 #    Source/GameClient/Input/Keyboard.cpp
 #    Source/GameClient/Input/Mouse.cpp
