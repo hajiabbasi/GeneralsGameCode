@@ -635,6 +635,13 @@ void GameEngine::init()
 	#endif/////////////////////////////////////////////////////////////////////////////////////////////
 
 
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 The economy of the two new sides, only when a mod has its file
+		if (TheFileSystem->doesFileExist("Data\\INI\\RebornEconomy.ini"))
+		{
+			INI rebornIni;
+			rebornIni.load("Data\\INI\\RebornEconomy.ini", INI_LOAD_OVERWRITE, &xferCRC);
+		}
+
 		xferCRC.close();
 		TheWritableGlobalData->m_iniCRC = xferCRC.getCRC();
 		DEBUG_LOG(("INI CRC is 0x%8.8X", TheGlobalData->m_iniCRC));

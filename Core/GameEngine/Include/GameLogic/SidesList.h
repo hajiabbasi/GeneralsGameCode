@@ -178,6 +178,9 @@ public:
 
 	void addPlayerByTemplate(AsciiString playerTemplateName);
 
+	/// GeneralsReborn @feature hajiabbasi 15/12/2026 a computer side "Skirmish<X>" of the skirmish scripts that the map lacks
+	Bool addSkirmishSideFromScripts(AsciiString playerName);
+
 	enum
 	{
 		MAX_TEAM_DEPTH = 3

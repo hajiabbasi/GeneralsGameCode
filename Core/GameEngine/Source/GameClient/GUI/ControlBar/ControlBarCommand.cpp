@@ -58,6 +58,9 @@
 #include "GameClient/GameWindow.h"
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/GadgetPushButton.h"
+#if RTS_ZEROHOUR
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
 
 
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
@@ -1437,6 +1440,16 @@ CommandAvailability ControlBar::getCommandAvailability( const CommandButton *com
 				}
 			}
 
+			break;
+		}
+
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 pushed while the soldier is in ambush mode
+		case GUI_COMMAND_REBORN_AMBUSH:
+		{
+#if RTS_ZEROHOUR
+			if( RebornIsInAmbush( obj ) )
+				return COMMAND_ACTIVE;
+#endif
 			break;
 		}
 

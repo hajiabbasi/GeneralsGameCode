@@ -608,6 +608,7 @@ public:
 		MSG_SET_MINE_CLEARING_DETAIL,								///< Order selected unit(s) to clear mines
 		MSG_ENABLE_RETALIATION_MODE,								///< Turn retaliation mode on or off. Added in Zero Hour
 		MSG_GIVE_CASH_TO_ALLY,											///< GeneralsReborn @feature (player index, amount) Give money to an allied player
+		MSG_REBORN_ORDER,												///< GeneralsReborn @feature hajiabbasi 15/12/2026 (order, a, b, c) An order for the economy of the new sides
 
 		MSG_BEGIN_DEBUG_NETWORK_MESSAGES = 1900,		///< network messages that exist only in debug/internal builds. all grouped separately.
 

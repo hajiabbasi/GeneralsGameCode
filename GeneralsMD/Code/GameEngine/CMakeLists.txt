@@ -92,6 +92,7 @@ set(GAMEENGINE_SRC
 #    Include/Common/Radar.h
 #    Include/Common/RAMFile.h
 #    Include/Common/RandomValue.h
+    Include/Common/RebornEconomy.h
     Include/Common/Recorder.h
 #    Include/Common/ReplaySimulation.h
     Include/Common/Registry.h
@@ -481,6 +482,7 @@ set(GAMEENGINE_SRC
 #    Include/GameLogic/PolygonTrigger.h
     Include/GameLogic/Powers.h
 #    Include/GameLogic/RankInfo.h
+    Include/GameLogic/RebornRules.h
     Include/GameLogic/ScriptActions.h
     Include/GameLogic/ScriptConditions.h
     Include/GameLogic/ScriptEngine.h
@@ -603,6 +605,7 @@ set(GAMEENGINE_SRC
     Source/Common/PartitionSolver.cpp
 #    Source/Common/PerfTimer.cpp
 #    Source/Common/RandomValue.cpp
+    Source/Common/RebornEconomy.cpp
     Source/Common/Recorder.cpp
 #    Source/Common/ReplaySimulation.cpp
 #    Source/Common/RTS/AcademyStats.cpp

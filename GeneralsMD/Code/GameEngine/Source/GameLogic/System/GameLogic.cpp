@@ -95,6 +95,7 @@
 #include "GameLogic/Module/OpenContain.h"
 #include "GameLogic/PartitionManager.h"
 #include "GameLogic/PolygonTrigger.h"
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameLogic/ScriptActions.h"
 #include "GameLogic/ScriptConditions.h"
 #include "GameLogic/ScriptEngine.h"
@@ -104,6 +105,7 @@
 #include "GameLogic/GhostObject.h"
 
 #include "Common/DataChunk.h"
+#include "Common/RebornEconomy.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameLogic/Scripts.h"
 
 #include "GameNetwork/GameSpy/BuddyThread.h"
@@ -405,6 +407,9 @@ void GameLogic::init()
 //-------------------------------------------------------------------------------------------------
 void GameLogic::reset()
 {
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 The economy of the two new sides starts again
+	RebornEconomyReset();
+
 	m_thingTemplateBuildableOverrides.clear();
 	m_controlBarOverrides.clear();
 
@@ -3922,6 +3927,9 @@ void GameLogic::update()
 	// destroy all pending objects
 	processDestroyList();
 
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Days, oil, uranium and the market of the two new sides
+	RebornEconomyUpdate();
+
 	// reset the command list, destroying all messages
 	TheCommandList->reset();
 
@@ -4249,6 +4257,14 @@ UnsignedInt GameLogic::getCRC( Int mode, AsciiString deepCRCFileName )
 	if (isInGameLogicUpdate())
 	{
 		CRCGEN_LOG(("CRC after AI for frame %d is 0x%8.8X", m_frame, xferCRC->getCRC()));
+	}
+
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Only in matches of the two new sides, so the CRC of all others stays the same
+	if (RebornEconomyIsActive())
+	{
+		marker = "MARKER:RebornEconomy";
+		xferCRC->xferAsciiString(&marker);
+		xferCRC->xferSnapshot( RebornEconomySnapshot() );
 	}
 
 	if (xferCRC->getXferMode() == XFER_SAVE)

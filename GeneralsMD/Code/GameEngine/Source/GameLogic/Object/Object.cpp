@@ -103,6 +103,7 @@
 
 #include "GameLogic/Object.h"
 #include "GameLogic/PartitionManager.h"
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameLogic/PolygonTrigger.h"
 #include "GameLogic/ScriptEngine.h"
 #include "GameLogic/Weapon.h"
@@ -4741,6 +4742,9 @@ void Object::onDie( DamageInfo *damageInfo )
 		if (die)
 			die->onDie(damageInfo);
 	}
+
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 A destroyed nuke silo blows up its base
+	RebornOnObjectDie(this);
 
 	// When objects die we remove from the radar as they're really not interesting anymore
 	if( m_radarData )

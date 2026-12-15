@@ -33,6 +33,7 @@
 #include "Common/Xfer.h"
 #include "GameLogic/Module/SupplyCenterDockUpdate.h"
 #include "GameLogic/Module/SupplyTruckAIUpdate.h"
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameClient/Color.h"
 #include "GameClient/Drawable.h"
 #include "GameClient/InGameUI.h"
@@ -118,6 +119,9 @@ Bool SupplyCenterDockUpdate::action( Object* docker, Object *drone )
 	Player *ownerPlayer = getObject()->getControllingPlayer();
 	while( supplyTruckAI->loseOneBox() )
 		value += ownerPlayer->getSupplyBoxValue();
+
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Workers that may gather only a few at a time bring more
+	value = RebornSupplyTrip( docker, value );
 
 	if( value > 0)
 	{

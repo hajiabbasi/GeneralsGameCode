@@ -63,6 +63,7 @@
 #include "GameLogic/Module/AutoDepositUpdate.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Object.h"
+#include "GameLogic/RebornRules.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
 #include "GameClient/Drawable.h"
 #include "GameClient/InGameUI.h"
 #include "GameClient/Color.h"
@@ -120,6 +121,13 @@ void AutoDepositUpdate::awardInitialCaptureBonus( Player *player )
 	if(!player || !m_awardInitialCaptureBonus || getAutoDepositUpdateModuleData()->m_initialCaptureBonus <= 0)
 		return;
 
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 The new sides get oil from a derrick, no money
+	if( RebornReplacesDeposit( getObject() ) )
+	{
+		m_awardInitialCaptureBonus = FALSE;
+		return;
+	}
+
 	player->getMoney()->deposit( getAutoDepositUpdateModuleData()->m_initialCaptureBonus );
 	player->getScoreKeeper()->addMoneyEarned( getAutoDepositUpdateModuleData()->m_initialCaptureBonus );
 
@@ -159,6 +167,10 @@ UpdateSleepTime AutoDepositUpdate::update()
 
 		// makes sure that buildings under construction do not get a bonus CCB
 		if( getObject()->getConstructionPercent() != CONSTRUCTION_COMPLETE )
+			return UPDATE_SLEEP_NONE;
+
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 The new sides get oil from a derrick, no money
+		if( RebornReplacesDeposit( getObject() ) )
 			return UPDATE_SLEEP_NONE;
 
 		int moneyAmount = modData->m_depositAmount + getUpgradedSupplyBoost();

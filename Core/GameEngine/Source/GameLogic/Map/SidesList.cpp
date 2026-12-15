@@ -47,6 +47,7 @@
 
 #include "Common/DataChunk.h"
 #include "Common/GameState.h"
+#include "Common/NameKeyGenerator.h"
 #include "Common/PlayerTemplate.h"
 #include "Common/WellKnownKeys.h"
 #include "Common/Xfer.h"
@@ -446,6 +447,11 @@ static Bool ParsePlayersDataChunk(DataChunkInput &file, DataChunkInfo *info, voi
 		if (readDicts) {
 			Dict sideDict = file.readDict();
 		}
+#if RTS_ZEROHOUR
+		// GeneralsReborn @feature hajiabbasi 15/12/2026 before ScriptTeams, so the side gets its teams and scripts too
+		if (userData)
+			((SidesList *)userData)->addSkirmishSideFromScripts(static_readPlayerNames[i]);
+#endif
 	}
 	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Unexpected data left over."));
 	return true;
@@ -608,6 +614,50 @@ void SidesList::addSide(const Dict* d)
 	if (m_numSides < MAX_PLAYER_COUNT)
 		m_sides[m_numSides++].init(d);
 }
+
+#if RTS_ZEROHOUR
+// GeneralsReborn @feature hajiabbasi 15/12/2026 Maps only have skirmish sides of the old armies. A computer player of a
+// new army gets the scripts that SkirmishScripts.scb has for "Skirmish<X>" when the PlayerTemplate "Faction<X>" exists.
+Bool SidesList::addSkirmishSideFromScripts(AsciiString playerName)
+{
+	const Int prefix = 8;	// "Skirmish"
+	if (!playerName.startsWith("Skirmish") || playerName.getLength() <= prefix || m_numSkirmishSides >= MAX_PLAYER_COUNT)
+		return false;
+	if (findSkirmishSideInfo(playerName) != nullptr)
+		return false;
+
+	AsciiString faction;
+	faction.format("Faction%s", playerName.str() + prefix);
+	const PlayerTemplate *pt = ThePlayerTemplateStore->findPlayerTemplate(NAMEKEY(faction));
+	if (pt == nullptr)
+		return false;
+
+	// a side that the map has already keeps the map's choice
+	for (Int i = 0; i < m_numSkirmishSides; i++)
+	{
+		const PlayerTemplate *other = ThePlayerTemplateStore->findPlayerTemplate(NAMEKEY(m_skirmishSides[i].getDict()->getAsciiString(TheKey_playerFaction)));
+		if (other && other->getSide() == pt->getSide())
+			return false;
+	}
+
+	UnicodeString displayName;
+	displayName.translate(playerName);
+
+	Dict d;
+	d.setAsciiString(TheKey_playerName, playerName);
+	d.setBool(TheKey_playerIsHuman, false);
+	d.setUnicodeString(TheKey_playerDisplayName, displayName);
+	d.setAsciiString(TheKey_playerFaction, faction);
+	d.setAsciiString(TheKey_playerAllies, AsciiString::TheEmptyString);
+	d.setAsciiString(TheKey_playerEnemies, AsciiString::TheEmptyString);
+
+	m_skirmishSides[m_numSkirmishSides].init(&d);
+	m_skirmishSides[m_numSkirmishSides].setScriptList(newInstance(ScriptList));
+	m_numSkirmishSides++;
+	DEBUG_LOG(("Added skirmish side %s for %s", playerName.str(), faction.str()));
+	return true;
+}
+#endif
 
 void SidesList::addTeam(const Dict* d)
 {
