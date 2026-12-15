@@ -456,6 +456,8 @@ W3DDisplay::~W3DDisplay()
 
 	TheDisplayStringManager->freeDisplayString(m_cinematicDisplayString);
 
+	freeSmoothText();	// GeneralsReborn @feature
+
 	// delete 2D renderer
 	if( m_2DRender )
 	{
@@ -720,6 +722,12 @@ void W3DDisplay::setup2DRenderState(TextureClass *tex, DrawImageMode mode, Bool 
 				m_2DRender->Enable_Additive(FALSE);
 				m_2DRender->Enable_Alpha(FALSE);
 				m_2DRender->Enable_Grayscale(grayscale);
+				break;
+			case DRAW_IMAGE_MULTIPLY:
+				// GeneralsReborn @feature hajiabbasi 15/12/2026
+				m_2DRender->Enable_Alpha(TRUE);
+				m_2DRender->Get_Shader()->Set_Src_Blend_Func(ShaderClass::SRCBLEND_ZERO);
+				m_2DRender->Get_Shader()->Set_Dst_Blend_Func(ShaderClass::DSTBLEND_SRC_COLOR);
 				break;
 		}
 	}
@@ -1005,6 +1013,7 @@ void W3DDisplay::reset()
 	// TheSuperHackers @tweak Discard the current glyphs and start with a clean slate.
 	// This can reduce the memory overhead from glyphs that are no longer needed from here on.
 	WW3DAssetManager::Get_Instance()->Free_All_FontChars_Glyph_Caches();
+	freeSmoothText();	// GeneralsReborn @feature
 
 	// Remove all render objects.
 

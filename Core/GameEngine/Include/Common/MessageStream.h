@@ -247,6 +247,7 @@ public:
 		MSG_META_TOGGLE_CONTROL_BAR,								///< show/hide controlbar
 		MSG_META_TOGGLE_PLAYER_OBSERVER,						///< TheSuperHackers @feature Toggle the player observer view in game
 		MSG_META_TOGGLE_COMMANDER_BOARD,						///< GeneralsReborn @feature Show the line, the whole board or nothing
+		MSG_META_TOGGLE_MARKET_WINDOW,							///< GeneralsReborn @feature hajiabbasi 15/12/2026 Open or close the market of oil, war gear and uranium
 
 		MSG_META_BEGIN_PATH_BUILD,									///< enter path-building mode
 		MSG_META_END_PATH_BUILD,										///< exit path-building mode

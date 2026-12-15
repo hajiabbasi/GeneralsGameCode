@@ -29,6 +29,7 @@
 #pragma once
 
 #include "Common/SubsystemInterface.h"
+#include "Common/UnicodeString.h"
 #include "GameClient/Color.h"
 #include "GameClient/GameFont.h"
 #include "GameClient/View.h"
@@ -68,7 +69,22 @@ public:
 		DRAW_IMAGE_SOLID,
 		DRAW_IMAGE_GRAYSCALE,		//draw image without blending and ignoring alpha
 		DRAW_IMAGE_ALPHA,		//alpha blend the image into frame buffer
-		DRAW_IMAGE_ADDITIVE	//additive blend the image into frame buffer
+		DRAW_IMAGE_ADDITIVE,	//additive blend the image into frame buffer
+		DRAW_IMAGE_MULTIPLY		///< GeneralsReborn @feature multiply the frame buffer with the color
+	};
+
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Shapes and text with smooth edges, for windows that are drawn in code.
+	struct SmoothPoint
+	{
+		Real x, y;			///< pixels, whole numbers are the edges of the pixels
+		Color color;
+	};
+
+	struct SmoothFont
+	{
+		const char *families;	///< "Name:weight|Other name:weight", the first one that this computer has is used
+		Real height;					///< height of the letters in pixels, quarters are kept
+		Bool rightToLeft;			///< the order of reading of the whole line
 	};
 
 	typedef void (DebugDisplayCallback)( DebugDisplayInterface *debugDisplay, void *userData, FILE *fp );
@@ -156,6 +172,19 @@ public:
 	/// draw an image fit within the screen coordinates
 	virtual void drawImage( const Image *image, Int startX, Int startY,
 													Int endX, Int endY, Color color = 0xFFFFFFFF, DrawImageMode mode=DRAW_IMAGE_ALPHA) = 0;
+
+	// GeneralsReborn @feature hajiabbasi 15/12/2026
+	/// draw a filled shape with smooth edges, every point of the edge must be visible from the middle of the points
+	virtual void drawSmoothShape( const SmoothPoint *points, Int count ) { }
+	/// draw the area between two lines of the same number of points, smooth at the two lines
+	virtual void drawSmoothBand( const SmoothPoint *top, const SmoothPoint *bottom, Int count ) { }
+	/// draw a smooth line through the points
+	virtual void drawSmoothLine( const SmoothPoint *points, Int count, Real width, Bool closed = FALSE ) { }
+	/// one line of text, drawn by Windows as a whole, so letters that join and mixed directions come out right
+	virtual void drawSmoothText( const UnicodeString &text, const SmoothFont &font, Int x, Int y, Color color ) { }
+	virtual void getSmoothTextSize( const UnicodeString &text, const SmoothFont &font, Int *width, Int *height ) { *width = 0; *height = 0; }
+	/// multiply the colors of the whole picture so far
+	virtual void multiplyScreen( Color topColor, Color bottomColor ) { }
 
 	/// draw a video buffer fit within the screen coordinates
 	virtual void drawScaledVideoBuffer( VideoBuffer *buffer, VideoStreamInterface *stream ) = 0;

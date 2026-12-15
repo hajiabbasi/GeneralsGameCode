@@ -55,6 +55,7 @@
 #include "GameClient/InGameUI.h"
 #if RTS_ZEROHOUR
 #include "GameClient/CommanderBoard.h"
+#include "GameClient/MarketWindow.h"
 #endif
 #include "GameClient/CommandXlat.h"
 #include "GameClient/DebugDisplay.h"
@@ -3355,6 +3356,14 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 		//-----------------------------------------------------------------------------------------
 		case GameMessage::MSG_META_OPTIONS:
 
+#if RTS_ZEROHOUR
+			// GeneralsReborn @feature hajiabbasi 15/12/2026 Escape closes the market before it opens the menu.
+			if (CloseMarketWindow())
+			{
+				disp = DESTROY_MESSAGE;
+				break;
+			}
+#endif
 			ToggleQuitMenu();
 			disp = DESTROY_MESSAGE;
 			break;
@@ -3504,6 +3513,18 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 			if (TheGameLogic->isInGame() && !TheGameLogic->isInShellGame())
 			{
 				ToggleCommanderBoard();
+				disp = DESTROY_MESSAGE;
+			}
+			break;
+		}
+
+		//-----------------------------------------------------------------------------------------
+		// GeneralsReborn @feature hajiabbasi 15/12/2026
+		case GameMessage::MSG_META_TOGGLE_MARKET_WINDOW:
+		{
+			if (TheGameLogic->isInGame() && !TheGameLogic->isInShellGame())
+			{
+				ToggleMarketWindow();
 				disp = DESTROY_MESSAGE;
 			}
 			break;

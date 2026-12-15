@@ -214,6 +214,9 @@ public:
 
 	virtual void draw( Int pixelX, Int pixelY, Int width, Int height ) = 0;	///< draw the radar
 
+	/// GeneralsReborn @feature hajiabbasi 15/12/2026 Draw the ground only, for a map in a window. Returns the place that the map takes.
+	virtual Bool drawTerrain( Int pixelX, Int pixelY, Int width, Int height, Color color, IRegion2D *place ) { return FALSE; }
+
 	/// empty the entire shroud
 	virtual void clearShroud() = 0;
 

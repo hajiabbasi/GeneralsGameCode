@@ -98,6 +98,10 @@
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"
 
+#if RTS_ZEROHOUR
+#include "GameClient/DayLook.h"	// GeneralsReborn @feature hajiabbasi 15/12/2026
+#endif
+
 #include <Utility/algorithm_adapter.h>
 
 // 30 fps
@@ -1919,6 +1923,11 @@ void W3DView::draw()
 		Coord2D deltaScroll;
 		W3DShaderManager::filterPostRender(m_viewFilter, m_viewFilterMode, deltaScroll, doExtraRender);
 	}
+
+#if RTS_ZEROHOUR
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Light of the day and rain, over the world and under all signs on it.
+	DrawDayLook();
+#endif
 
 	if( TheGlobalData->m_debugAI )
 	{

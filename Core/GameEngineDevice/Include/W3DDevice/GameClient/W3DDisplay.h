@@ -152,6 +152,14 @@ public:
 	virtual void drawImage( const Image *image, Int startX, Int startY,
 													Int endX, Int endY, Color color = 0xFFFFFFFF, DrawImageMode mode=DRAW_IMAGE_ALPHA) override;
 
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 See W3DDisplaySmooth.cpp.
+	virtual void drawSmoothShape( const SmoothPoint *points, Int count ) override;
+	virtual void drawSmoothBand( const SmoothPoint *top, const SmoothPoint *bottom, Int count ) override;
+	virtual void drawSmoothLine( const SmoothPoint *points, Int count, Real width, Bool closed ) override;
+	virtual void drawSmoothText( const UnicodeString &text, const SmoothFont &font, Int x, Int y, Color color ) override;
+	virtual void getSmoothTextSize( const UnicodeString &text, const SmoothFont &font, Int *width, Int *height ) override;
+	virtual void multiplyScreen( Color topColor, Color bottomColor ) override;
+
 	/// draw a video buffer fit within the screen coordinates
 	virtual void drawScaledVideoBuffer( VideoBuffer *buffer, VideoStreamInterface *stream ) override;
 	virtual void drawVideoBuffer( VideoBuffer *buffer, Int startX, Int startY,
@@ -204,6 +212,8 @@ protected:
 	Real calculateAverageFPS(Real timeWindowSeconds); ///< calculate average FPS over a time window.
 	Real calculateLow1PercentFPS(Real timeWindowSeconds); ///< calculate 1% low FPS over a time window.
 	void setup2DRenderState(TextureClass *tex, DrawImageMode mode, Bool grayscale);
+	void beginSmoothShape();						///< GeneralsReborn @feature
+	static void freeSmoothText();				///< GeneralsReborn @feature frees the pictures of all smooth texts
 	virtual void onBeginBatch() override;
 	virtual void onEndBatch() override;
 	virtual void onFlush() override;

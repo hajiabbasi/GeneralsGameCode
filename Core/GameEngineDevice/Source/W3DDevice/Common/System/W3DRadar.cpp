@@ -1519,6 +1519,20 @@ void W3DRadar::draw( Int pixelX, Int pixelY, Int width, Int height )
 
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
+/** GeneralsReborn @feature hajiabbasi 15/12/2026 */
+// ------------------------------------------------------------------------------------------------
+Bool W3DRadar::drawTerrain( Int pixelX, Int pixelY, Int width, Int height, Color color, IRegion2D *place )
+{
+	if( m_terrainImage == nullptr || width <= 0 || height <= 0 || m_mapExtent.width() <= 0.0f || m_mapExtent.height() <= 0.0f )
+		return FALSE;
+
+	findDrawPositions( pixelX, pixelY, width, height, &place->lo, &place->hi );
+	TheDisplay->drawImage( m_terrainImage, place->lo.x, place->lo.y, place->hi.x, place->hi.y, color );
+	return TRUE;
+}
+
+// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 void W3DRadar::refreshTerrain( TerrainLogic *terrain )
 {
 

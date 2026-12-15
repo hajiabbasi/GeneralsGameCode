@@ -190,7 +190,9 @@ set(GAMEENGINE_SRC
 #    Include/GameClient/Image.h
 #    Include/GameClient/IMEManager.h
     Include/GameClient/CommanderBoard.h
+    Include/GameClient/DayLook.h
     Include/GameClient/InGameUI.h
+    Include/GameClient/MarketWindow.h
 #    Include/GameClient/Keyboard.h
     Include/GameClient/KeyDefs.h
 #    Include/GameClient/LanguageFilter.h
@@ -786,6 +788,10 @@ set(GAMEENGINE_SRC
 #    Source/GameClient/GUI/WindowVideoManager.cpp
 #    Source/GameClient/GUI/WinInstanceData.cpp
     Source/GameClient/GUI/CommanderBoard.cpp
+    Source/GameClient/DayLook.cpp
+    Source/GameClient/MarketText.h
+    Source/GameClient/MarketWindow.cpp
+    Source/GameClient/RebornEconomyStub.cpp	# STUB: delete this line and the file when reborn/commanders is merged
     Source/GameClient/InGameUI.cpp
 #    Source/GameClient/Input/Keyboard.cpp
 #    Source/GameClient/Input/Mouse.cpp

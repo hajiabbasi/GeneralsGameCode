@@ -62,6 +62,7 @@ public:
 	virtual void newMap( TerrainLogic *terrain ) override;				///< reset radar for new map
 
 	virtual void draw( Int pixelX, Int pixelY, Int width, Int height ) override;		///< draw the radar
+	virtual Bool drawTerrain( Int pixelX, Int pixelY, Int width, Int height, Color color, IRegion2D *place ) override;	///< GeneralsReborn @feature
 
 	virtual void clearShroud() override;
 	virtual void setShroudLevel(Int x, Int y, CellShroudStatus setting) override; ///< set the shroud level at shroud cell x,y
