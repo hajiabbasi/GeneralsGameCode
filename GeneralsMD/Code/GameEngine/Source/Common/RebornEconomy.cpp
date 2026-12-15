@@ -347,6 +347,12 @@ struct GatherRule
 	Int factor;
 };
 
+struct HitsRule
+{
+	AsciiString object;
+	Int hits;			///< dies at this hit by another player's weapon, whatever its size
+};
+
 struct DayIncomeRule
 {
 	AsciiString object;
@@ -398,6 +404,7 @@ struct EconomyRules
 	NameList hiddenObjects, scanVisibles, scanObjects, ambushObjects;
 	std::vector<LeashRule> leashes;
 	std::vector<GatherRule> gatherers;
+	std::vector<HitsRule> hitsToKill;
 
 	std::vector<GoodsRule> goods;
 	GoodsRule regulated;
@@ -479,6 +486,14 @@ static void parseLeash( INI *ini, void *, void *store, const void * )
 	rule.distance = INI::scanReal(ini->getNextToken());
 	parseNames(ini, nullptr, &rule.places, nullptr);
 	((std::vector<LeashRule> *)store)->push_back(rule);
+}
+
+static void parseHits( INI *ini, void *, void *store, const void * )
+{
+	HitsRule rule;
+	rule.object = ini->getNextToken();
+	rule.hits = larger(1, INI::scanInt(ini->getNextToken()));
+	((std::vector<HitsRule> *)store)->push_back(rule);
 }
 
 static void parseGather( INI *ini, void *, void *store, const void * )
@@ -631,6 +646,7 @@ void parseRebornEconomyBlock( INI *ini )
 		RULE( "ScanObject",					parseNames,				scanObjects ),
 		RULE( "Leash",							parseLeash,				leashes ),
 		RULE( "GatherLimit",				parseGather,			gatherers ),
+		RULE( "HitsToKill",					parseHits,				hitsToKill ),
 		RULE( "AmbushObject",				parseNames,				ambushObjects ),
 
 		RULE( "Goods",							parseGoods,				goods ),
@@ -684,7 +700,7 @@ void parseRebornEconomyBlock( INI *ini )
 struct ThingClass
 {
 	UnsignedInt flags;
-	Int leash, gather, dayIncome, silo, goods;
+	Int leash, gather, dayIncome, silo, goods, hits;
 };
 
 struct PlayerState
@@ -896,6 +912,7 @@ public:
 	std::vector<SiloState> silos;
 	std::vector<BlastState> blasts;
 	std::vector<ObjectID> ambushers;
+	std::map<ObjectID, Int> hits;				///< hits so far of objects that die after a number of hits
 
 	ObjectID well;
 	Int wellOwner;
@@ -1160,6 +1177,7 @@ void RebornEconomy::reset()
 	silos.clear();
 	blasts.clear();
 	ambushers.clear();
+	hits.clear();
 
 	well = INVALID_ID;
 	wellOwner = -1;
@@ -1270,7 +1288,7 @@ const ThingClass &RebornEconomy::classify( const ThingTemplate *thing )
 
 	ThingClass found;
 	found.flags = 0;
-	found.leash = found.gather = found.dayIncome = found.silo = found.goods = -1;
+	found.leash = found.gather = found.dayIncome = found.silo = found.goods = found.hits = -1;
 
 	if (s_rules != nullptr)
 	{
@@ -1299,6 +1317,11 @@ const ThingClass &RebornEconomy::classify( const ThingTemplate *thing )
 			}
 			if (isNamed(thing, r.leashes[i].places))
 				found.flags |= IS_LEASH_PLACE;
+		}
+		for (i = 0; i < r.hitsToKill.size(); ++i)
+		{
+			if (isNamed(thing, r.hitsToKill[i].object))
+				found.hits = i;
 		}
 		for (i = 0; i < r.gatherers.size(); ++i)
 		{
@@ -4185,6 +4208,18 @@ void RebornEconomy::update()
 	updateBlasts();
 	if (now() % AI_FRAMES == 0)
 		updateComputers();
+	if (now() % LOG_FRAMES == 0 && !hits.empty())
+	{
+		// forget the hits of objects that are gone
+		std::map<ObjectID, Int>::iterator it = hits.begin();
+		while (it != hits.end())
+		{
+			if (findObject(it->first) == nullptr)
+				hits.erase(it++);
+			else
+				++it;
+		}
+	}
 	if (now() % LOG_FRAMES == 0)
 		updateLog();
 
@@ -4416,6 +4451,30 @@ void RebornEconomy::xfer( Xfer *xfer )
 		xfer->xferReal(&blasts[k].radius);
 	}
 	xfer->xferSTLObjectIDVector(&ambushers);
+
+	Int hitCount = (Int)hits.size();
+	xfer->xferInt(&hitCount);
+	if (xfer->getXferMode() == XFER_LOAD)
+	{
+		hits.clear();
+		for (Int h = 0; h < hitCount; ++h)
+		{
+			ObjectID id = INVALID_ID;
+			Int count = 0;
+			xfer->xferObjectID(&id);
+			xfer->xferInt(&count);
+			hits[id] = count;
+		}
+	}
+	else
+	{
+		for (std::map<ObjectID, Int>::iterator it = hits.begin(); it != hits.end(); ++it)
+		{
+			ObjectID id = it->first;
+			xfer->xferObjectID(&id);
+			xfer->xferInt(&it->second);
+		}
+	}
 
 	xfer->xferObjectID(&well);
 	xfer->xferInt(&wellOwner);
@@ -5202,6 +5261,35 @@ UnsignedInt RebornSupplyTrip( const Object *truck, UnsignedInt money )
 	if (e.players[owner].inMatch)
 		e.players[owner].money[MONEY_SUPPLIES] += (Int)money;
 	return money;
+}
+
+/** Some objects die after a number of hits by other players' weapons, whatever the size of each hit. Healing, radiation,
+	poison and damage that does not lower the health do not count. */
+void RebornOnDamage( Object *obj, const DamageInfo *damage )
+{
+	if (!isActive() || obj == nullptr || damage == nullptr || !systemOn(REBORN_SYSTEM_UNIT_RULES) || s_rules->hitsToKill.empty())
+		return;
+	if (obj->isEffectivelyDead() || damage->out.m_actualDamageDealt <= 0.0f)
+		return;
+	const DamageType type = damage->in.m_damageType;
+	if (!IsHealthDamagingDamage(type) || type == DAMAGE_HEALING || type == DAMAGE_RADIATION || type == DAMAGE_POISON
+			|| type == DAMAGE_UNRESISTABLE || type == DAMAGE_PENALTY || type == DAMAGE_WATER)
+		return;
+	const Player *owner = obj->getControllingPlayer();
+	if (owner == nullptr || damage->in.m_sourcePlayerMask == 0 || BitIsSet(damage->in.m_sourcePlayerMask, owner->getPlayerMask()))
+		return;	// nobody's, or its own side's
+
+	RebornEconomy &e = *s_economy;
+	const ThingClass &found = e.classify(obj->getTemplate());
+	if (found.hits < 0)
+		return;
+	const Int count = ++e.hits[obj->getID()];
+	e.log("HIT unit=%d object=%s hit=%d of %d", (Int)obj->getID(), obj->getTemplate()->getName().str(), count, s_rules->hitsToKill[found.hits].hits);
+	if (count >= s_rules->hitsToKill[found.hits].hits)
+	{
+		e.hits.erase(obj->getID());
+		obj->kill();
+	}
 }
 
 Bool RebornIsInAmbush( const Object *obj )

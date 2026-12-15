@@ -26,6 +26,7 @@
 
 #include "GameLogic/AI.h"
 
+class DamageInfo;
 class INI;
 class Object;
 class Player;
@@ -63,6 +64,7 @@ Bool RebornReplacesDeposit( const Object *derrick );											///< an oil derri
 void RebornOnObjectDie( Object *obj );																		///< a destroyed nuke silo takes its base along
 UnsignedInt RebornSupplyTrip( const Object *truck, UnsignedInt money );		///< what a trip with supplies is worth
 Bool RebornIsInAmbush( const Object *obj );
+void RebornOnDamage( Object *obj, const DamageInfo *damage );								///< counts the hits of objects that die after a number of hits
 
 Snapshot *RebornEconomySnapshot();																				///< state for the CRC and for save games
 void parseRebornEconomyBlock( INI *ini );																	///< the INI block RebornEconomy

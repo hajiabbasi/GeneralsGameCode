@@ -1919,6 +1919,9 @@ void Object::attemptDamage( DamageInfo *damageInfo )
 	if (body)
 		body->attemptDamage( damageInfo );
 
+	// GeneralsReborn @feature hajiabbasi 15/12/2026 Some objects die after a number of hits
+	RebornOnDamage( this, damageInfo );
+
 	// Process any shockwave forces that might affect this object due to the incurred damage
 	if (damageInfo->in.m_shockWaveAmount > 0.0f && damageInfo->in.m_shockWaveRadius > 0.0f)
 	{
