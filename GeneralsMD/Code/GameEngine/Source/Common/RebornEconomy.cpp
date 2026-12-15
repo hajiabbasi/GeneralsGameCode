@@ -1434,9 +1434,12 @@ void RebornEconomy::addBarrels( Int index, Int barrels )
 
 void RebornEconomy::start()
 {
+	// The logic also runs in the menus, outside of any game: look again once a game runs.
+	if (!TheGameLogic->isInGame())
+		return;
 	checked = TRUE;
 
-	if (s_rules == nullptr || !TheGameLogic->isInGame() || TheGameLogic->isInShellGame())
+	if (s_rules == nullptr || TheGameLogic->isInShellGame())
 		return;
 
 	Int i;
